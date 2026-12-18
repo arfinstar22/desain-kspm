@@ -1,92 +1,30 @@
 <!doctype html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Buat, unduh, dan cetak kartu pengurus KSPM Galeri Investasi UNIDAYAN.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Editor ID Card · KSPM GI UNIDAYAN</title>
-  <link rel="icon" href="./assets/kspm.png">
-  <link rel="preload" href="./assets/montserrat.woff" as="font" type="font/woff" crossorigin>
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="./card.js"></script>
-  <script defer src="./app.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'">
+<title>KSPM Creative Studio · GI UNIDAYAN</title>
+<link rel="icon" href="assets/kspm.png">
+<link rel="stylesheet" href="studio.css">
+<script defer src="vendor/qr.js"></script>
+<script defer src="card.js"></script>
+<script defer src="files.js"></script>
+<script defer src="design.js"></script>
+<script defer src="cloud.js"></script>
+<script defer src="studio.js"></script>
 </head>
 <body>
-  <header>
-    <div class="brand"><img src="./assets/kspm.png" width="48" height="48" alt=""><div>KSPM GI UNIDAYAN<small>Studio Desain</small></div></div>
-    <button id="guide" class="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3q-2 1.1-2 2.4m0 3h.01"/></svg>Panduan</button>
-  </header>
-  <main>
-    <section class="stage" aria-label="Pratinjau kartu">
-      <div class="tools">
-        <span><svg viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Pratinjau</span>
-        <button id="expand" aria-label="Perbesar pratinjau" title="Perbesar pratinjau" disabled><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
-      </div>
-      <div class="card">
-        <canvas id="card" width="2000" height="3400" aria-label="Kartu pengurus"></canvas>
-        <button id="target" title="Pilih foto" aria-label="Pilih foto anggota">
-          <span><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Tambah foto</span>
-        </button>
-      </div>
-      <div class="meta">PNG <i></i> 2.000 × 3.400 piksel</div>
-    </section>
-    <aside>
-      <div class="form">
-        <div class="intro"><span class="mark" aria-hidden="true"></span>KARTU PENGURUS</div>
-        <h1>Editor ID Card</h1>
-        <div class="field"><label for="person">Nama lengkap</label><input type="text" id="person" placeholder="Masukkan nama anggota" autocomplete="off" maxlength="90" spellcheck="false"></div>
-        <div class="field"><label for="role">Jabatan</label><input type="text" id="role" placeholder="Contoh: Sekretaris" autocomplete="off" maxlength="75" spellcheck="false"></div>
-        <div class="field">
-          <label for="file">Foto anggota</label>
-          <input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp">
-          <div class="row">
-            <button id="choose">
-              <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
-              <span><strong id="chooseText">Pilih atau seret foto</strong><small id="help">JPG, PNG, atau WebP</small></span>
-            </button>
-            <button id="remove" hidden aria-label="Hapus foto" title="Hapus foto"><svg viewBox="0 0 24 24"><path d="M3 6h18M5 6l1 14h12l1-14M9 6V3h6v3m-5 4v6m4-6v6"/></svg></button>
-          </div>
-        </div>
-        <div id="tweak" hidden>
-          <label for="size">Zoom</label>
-          <input type="range" min="10" max="350" value="100" id="size">
-          <button id="center" class="plain">Atur ulang</button>
-        </div>
-        <div class="bg" role="group" aria-label="Warna latar foto">
-          <span>Latar foto</span>
-          <input type="radio" name="bg" value="red" aria-label="Merah" title="Merah" checked>
-          <input type="radio" name="bg" value="blue" aria-label="Biru" title="Biru">
-          <input type="radio" name="bg" value="grey" aria-label="Abu-abu" title="Abu-abu">
-          <input type="radio" name="bg" value="white" aria-label="Putih" title="Putih">
-        </div>
-        <div class="row actions">
-          <button class="primary" id="save" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Unduh PNG</button>
-          <button id="print" disabled><svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zm11-2.5h.5"/></svg>Cetak</button>
-        </div>
-        <div id="status" role="status" aria-live="polite">Menyiapkan kartu…</div>
-        <button class="plain" id="backup" hidden>Jika unduhan belum muncul, buka gambar dan pilih Simpan Gambar.</button>
-        <button id="next" class="plain"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2m3-13v6m-3-3h6"/></svg>Anggota baru</button>
-        <p class="privacy"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v7q0 6 8 10 8-4 8-10V5Z M8.5 12l2.5 2.5 4.5-5"/></svg>Foto dan data hanya diproses di perangkat ini.</p>
-      </div>
-    </aside>
-  </main>
-  <dialog id="instructions" aria-labelledby="guide-title">
-    <h2 id="guide-title">Panduan singkat</h2>
-    <ol>
-      <li>Masukkan nama dan jabatan. Tulisan menyesuaikan ruang di kartu secara otomatis.</li>
-      <li>Pilih foto atau seret berkas ke editor. Posisi bisa digeser di pratinjau. Gunakan penggeser zoom untuk memperbesar atau memperkecil foto.</li>
-      <li>Untuk mengganti warna latar di belakang orang, gunakan foto PNG transparan.</li>
-      <li>Unduh PNG atau cetak dengan skala 100% untuk ukuran 5 × 8,5 cm. Matikan header dan footer pada dialog cetak.</li>
-      <li>Simpan hasil sebelum memilih <b>Anggota baru</b> atau memuat ulang halaman.</li>
-    </ol>
-    <button class="primary" id="closeGuide">Mengerti</button>
-  </dialog>
-  <dialog id="zoomView" aria-label="Tampilan penuh kartu">
-    <button id="collapse" aria-label="Tutup pratinjau">×</button>
-    <img id="largeCard" alt="Pratinjau hasil cetak">
-  </dialog>
-  <noscript>Aktifkan JavaScript untuk menggunakan editor ini.</noscript>
-</body>
-</html>
+<aside id="sidebar">
+<a class="brand" href="#home"><img alt="" src="assets/kspm.png"><div>KSPM <strong>Creative Studio</strong></div></a>
+<nav id="nav"></nav>
+<div class="foot"><a href="#settings" id="user"></a></div>
+</aside>
+<button id="shade" aria-label="Tutup menu"></button>
+<div class="shell"><header><button class="icon" id="menu" aria-label="Buka menu"></button><b id="pageTitle"></b><div class="spacer"></div><button id="switchTheme" class="icon" aria-label="Ubah tema"></button><button id="create" class="primary"></button></header>
+<main id="main"></main></div>
+<dialog id="dialog"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Aktifkan JavaScript untuk membuka studio.</noscript>
+</body></html>

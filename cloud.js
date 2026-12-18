@@ -1,0 +1,94 @@
+'use strict';
+// Only a project URL and publishable key belong here. Never use a service role key.
+const CLOUD={url:'',key:''};
+let session=null;
+const cache=new Map();
+const localDB=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('kspm-creative-studio',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('records',{keyPath:'id'});
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error);
+});
+async function local(method,value){
+  const db=await localDB;
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('records',method==='getAll'?'readonly':'readwrite');
+    const store=tx.objectStore('records');
+    const req=method==='getAll'?store.getAll():store[method](value);
+    tx.oncomplete=()=>resolve(req.result);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+async function api(path,method='GET',body,token=session?.token){
+  if(!CLOUD.url||!CLOUD.key)throw Error('Koneksi organisasi belum diaktifkan.');
+  const headers={apikey:CLOUD.key};
+  if(token)headers.Authorization='Bearer '+token;
+  if(['POST','PATCH'].includes(method))headers['Content-Type']=body instanceof Blob?body.type:'application/json';
+  const r=await fetch(CLOUD.url+path,{method,headers,body:body instanceof Blob?body:JSON.stringify(body)});
+  if(!r.ok)throw Error(r.status===401?'Periksa email dan kata sandi atau masuk kembali.':'Akses ditolak atau operasi gagal ('+r.status+').');
+  if(r.headers.get('Content-Type')?.startsWith('image/'))return reader(await r.blob());
+  const raw=await r.text();return raw?JSON.parse(raw):null;
+}
+const rest='/rest/v1/',bucket='/storage/v1/object/studio-private/';
+async function signin(email,password){
+  const user=await api('/auth/v1/token?grant_type=password','POST',{email,password});
+  const [profile]=await api(rest+'studio_roles?select=role&user_id=eq.'+user.user.id,'GET',undefined,user.access_token);
+  if(!profile)throw Error('Akun belum terdaftar sebagai pengurus.');
+  const rows=await api(rest+'studio_items?select=*','GET',undefined,user.access_token);
+  const auth={role:profile.role,token:user.access_token};
+  try{
+    const next=[];
+    for(const row of rows){
+      const item={...row.payload,id:row.id,type:row.kind};
+      if(item.paths)for(const field of ['photo','extra','bg','src']){
+        if(item.paths[field])item[field]=await api(bucket+item.paths[field],'GET',undefined,auth.token);
+      }
+      next.push(item);
+    }
+    session=auth;cache.clear();for(const x of next)cache.set(x.id,x);
+  }catch(e){session=null;throw e}
+}
+const canEdit=()=>!session||['admin','owner'].includes(session.role);
+async function cleanFiles(paths={},keep={}){
+  for(const path of Object.values(paths)){
+    if(!/^[0-9a-f-]{36}\.webp$/.test(path)||Object.values(keep).includes(path))continue;
+    try{await api(bucket+path,'DELETE')}catch{tell('Periksa berkas lama di penyimpanan Supabase.')}
+  }
+}
+async function put(item){
+  if(!canEdit())throw Error('Hanya admin yang boleh mengubah data tim.');
+  item={...item,id:item.id||crypto.randomUUID(),updated:Date.now()};
+  if(session){
+    const previous=cache.get(item.id);
+    const payload={...item,paths:{}};
+    const uploaded={};
+    try{
+    for(const field of ['photo','extra','bg','src']){
+      if(!item[field])continue;
+      if(previous?.paths?.[field]&&item[field]===previous[field]){
+        payload.paths[field]=previous.paths[field];delete payload[field];continue;
+      }
+      const key=crypto.randomUUID()+'.webp';
+      const binary=Uint8Array.from(atob(item[field].split(',')[1]),x=>x.charCodeAt(0));
+      await api(bucket+key,'POST',new Blob([binary],{type:'image/webp'}));
+      uploaded[field]=payload.paths[field]=key;delete payload[field];
+    }
+    }catch(err){await cleanFiles(uploaded);throw err}
+    await api(rest+'rpc/studio_save','POST',{item_id:item.id,item_kind:item.type,item_payload:payload});
+    item.paths=payload.paths;
+    await cleanFiles(previous?.paths,item.paths);
+  }else await local('put',item);
+  cache.set(item.id,item);
+  return item;
+}
+async function drop(id){
+  if(!canEdit())throw Error('Tidak ada izin.');
+  if(session){await api(rest+'studio_items?id=eq.'+id,'DELETE');await cleanFiles(cache.get(id)?.paths)}
+  else await local('delete',id);
+  cache.delete(id);
+}
+const records=type=>[...cache.values()].filter(x=>x.type===type).sort((a,b)=>b.updated-a.updated);
+async function loadLocal(){
+  session=null;cache.clear();
+  for(const row of await local('getAll'))cache.set(row.id,row);
+}

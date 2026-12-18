@@ -226,3 +226,17 @@ $('save').onclick = () => {
 
 $('backup').onclick = () => $('expand').click();
 start();
+
+// Optional one-time handoff from the current member list.
+const prefill=sessionStorage.getItem('id-prefill');
+if(prefill){
+  sessionStorage.removeItem('id-prefill');
+  const member=JSON.parse(prefill);
+  $('person').value=member.name||'';
+  $('role').value=member.job||'';
+  if(member.photo?.startsWith('data:image/webp;base64,')){
+    const img=new Image();
+    img.src=member.photo;
+    img.decode().then(()=>setPhoto(img)).catch(()=>message('Pilih ulang foto.'));
+  }
+}
