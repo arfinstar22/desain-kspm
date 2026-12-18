@@ -21,20 +21,36 @@ Ruang lokal memakai IndexedDB per browser dan alamat situs. Menghapus data situs
 
 Ruang tim memerlukan konfigurasi Supabase. Data tim terpisah dari ruang lokal. Sesi hanya disimpan di memori halaman. Masuk lagi setelah memuat ulang atau kembali dari editor kartu. Saat masuk, aplikasi mengambil salinan data yang dapat diakses akun. Masuk ulang untuk melihat perubahan pengurus lain. Hindari menyunting draf yang sama bersamaan.
 
-## Mengaktifkan ruang tim
+## Masuk ruang tim
 
-1. Gunakan proyek Supabase khusus yang kosong. Jalankan [supabase.sql](supabase.sql) satu kali melalui SQL Editor. Skrip membuat tiga tabel, aturan akses per baris, fungsi simpan dan verifikasi, serta bucket privat `studio-private`.
-2. Nonaktifkan pendaftaran publik dan buat akun pengurus yang dibutuhkan melalui Authentication. Gunakan alamat email milik pengurus dan mekanisme pengaturan kata sandi yang aman. Tambahkan izin sesuai UUID akun yang sudah diverifikasi di SQL Editor. Ganti nilai contoh di bawah dengan UUID sebenarnya.
+1. Buka [Pengaturan](https://arfinstar22.github.io/desain-kspm/#settings). Masukkan email yang disetujui, kosongkan kata sandi, lalu pilih **Kirim tautan masuk**.
+2. Buka tautan dari Supabase di kotak masuk atau spam. Jangan bagikan tautan atau URL sesudah masuk. Akses hanya diberikan setelah email terverifikasi.
+3. Buat kata sandi khusus studio di Pengaturan lalu pilih **Buka studio**. Untuk sesi berikutnya, gunakan email dan kata sandi tersebut. Jika lupa, gunakan tautan masuk lagi.
+
+## Administrasi Supabase
+
+Proyek produksi sudah memiliki skema. Jangan jalankan ulang skrip di proyek tersebut. Untuk instalasi terpisah, gunakan proyek kosong, jalankan [supabase.sql](supabase.sql) sekali, arahkan Site URL di Authentication ke alamat situs, dan isi `CLOUD.url` serta `CLOUD.key` di [cloud.js](cloud.js) dengan URL proyek dan publishable key. Jangan menaruh secret key, service role, kata sandi, atau data pribadi di GitHub.
+
+Untuk akun baru, tambahkan email tepercaya ke daftar izin dari SQL Editor terlebih dahulu. Pilih hak minimum. Contoh berikut memakai alamat fiktif.
 
 ```sql
-insert into public.studio_roles(user_id, role)
-values ('UUID-AKUN-PENGURUS', 'owner');
+insert into studio_private.allowed_emails(email, role)
+values ('pengurus@example.invalid', 'member');
 ```
 
-3. Isi `CLOUD.url` dengan URL proyek HTTPS tanpa garis miring terakhir dan `CLOUD.key` dengan publishable key `sb_publishable_…` di [cloud.js](cloud.js). Jangan pernah menyimpan secret key, service role, password, data pengurus atau file pribadi di GitHub.
-4. Setelah deploy, masuk dari Pengaturan. Uji dengan akun pengurus dan admin memakai data contoh sebelum memakai data nyata.
+Pengiriman email bawaan Supabase terbatas untuk anggota tim proyek. Untuk pengurus lain, siapkan [SMTP sendiri](https://supabase.com/docs/guides/auth/auth-smtp) atau buat akun dengan kata sandi melalui Authentication setelah memverifikasi identitas dan email secara terpisah. Jangan memberi akses dashboard kepada pengurus hanya untuk menerima email. Daftar pengurus di studio tidak membuat akun login.
 
-Akun `member` dapat membaca kegiatan, template dan aset bersama. Akses `admin` dan `owner` mencakup penyuntingan, daftar anggota, draf tim, penerbitan dan pencabutan sertifikat. Pengelolaan akses dilakukan dari dashboard Supabase. Hapus baris peran saat akses sudah tidak diperlukan.
+Untuk mencabut akses, hapus izin email dan peran dalam satu transaksi. Ganti alamat contoh dengan alamat yang benar.
+
+```sql
+begin;
+delete from studio_private.allowed_emails where email='pengurus@example.invalid';
+delete from public.studio_roles where user_id in
+ (select id from auth.users where lower(email)='pengurus@example.invalid');
+commit;
+```
+
+Akun `member` dapat membaca kegiatan, template dan aset bersama. Akses `admin` dan `owner` mencakup penyuntingan, daftar anggota, draf tim, penerbitan dan pencabutan sertifikat. Pengelolaan akses dilakukan dari dashboard Supabase.
 
 Penerbitan resmi dilakukan satu sertifikat per proses melalui tombol Terbitkan dengan QR resmi. Nomor harus unik. Siapa pun yang memiliki kode QR dapat melihat nama, nomor, peran, kegiatan, tanggal, dan status pencabutan. Pastikan peserta setuju sebelum menerbitkan. Ekspor biasa dan massal tidak mendaftarkan sertifikat. QR pendaftaran acara diarahkan ke tautan yang diisi pembuat desain.
 

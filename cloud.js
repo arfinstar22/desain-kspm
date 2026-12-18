@@ -1,6 +1,6 @@
 'use strict';
 // Only a project URL and publishable key belong here. Never use a service role key.
-const CLOUD={url:'',key:''};
+const CLOUD={url:'https://pxbbmndhvefxadlvpfnp.supabase.co',key:'sb_publishable_xbi1u0lrpq8tGUEFv3IOFA_o4_T3njB'};
 let session=null;
 const cache=new Map();
 const localDB=new Promise((resolve,reject)=>{
@@ -23,8 +23,11 @@ async function api(path,method='GET',body,token=session?.token){
   if(!CLOUD.url||!CLOUD.key)throw Error('Koneksi organisasi belum diaktifkan.');
   const headers={apikey:CLOUD.key};
   if(token)headers.Authorization='Bearer '+token;
-  if(['POST','PATCH'].includes(method))headers['Content-Type']=body instanceof Blob?body.type:'application/json';
+  if(['POST','PATCH','PUT'].includes(method))headers['Content-Type']=body instanceof Blob?body.type:'application/json';
   const r=await fetch(CLOUD.url+path,{method,headers,body:body instanceof Blob?body:JSON.stringify(body)});
+  if(!r.ok&&r.status===429)throw Error('Batas permintaan tercapai. Tunggu sebelum mencoba lagi.');
+  if(!r.ok&&path.startsWith('/auth/v1/otp'))throw Error('Tautan gagal dikirim. Gunakan email yang terdaftar atau hubungi admin.');
+  if(!r.ok&&path.startsWith('/auth/v1/token'))throw Error('Email atau kata sandi belum cocok. Gunakan tautan masuk untuk aktivasi pertama.');
   if(!r.ok)throw Error(r.status===401?'Periksa email dan kata sandi atau masuk kembali.':'Akses ditolak atau operasi gagal ('+r.status+').');
   if(r.headers.get('Content-Type')?.startsWith('image/'))return reader(await r.blob());
   const raw=await r.text();return raw?JSON.parse(raw):null;
@@ -32,10 +35,13 @@ async function api(path,method='GET',body,token=session?.token){
 const rest='/rest/v1/',bucket='/storage/v1/object/studio-private/';
 async function signin(email,password){
   const user=await api('/auth/v1/token?grant_type=password','POST',{email,password});
+  return openTeam(user);
+}
+async function openTeam(user){
   const [profile]=await api(rest+'studio_roles?select=role&user_id=eq.'+user.user.id,'GET',undefined,user.access_token);
   if(!profile)throw Error('Akun belum terdaftar sebagai pengurus.');
   const rows=await api(rest+'studio_items?select=*','GET',undefined,user.access_token);
-  const auth={role:profile.role,token:user.access_token};
+  const auth={role:profile.role,token:user.access_token,email:user.user.email};
   try{
     const next=[];
     for(const row of rows){
@@ -91,4 +97,21 @@ const records=type=>[...cache.values()].filter(x=>x.type===type).sort((a,b)=>b.u
 async function loadLocal(){
   session=null;cache.clear();
   for(const row of await local('getAll'))cache.set(row.id,row);
+}
+
+// Supabase redirects the email link back to the static site. Consume the fragment once.
+async function startWorkspace(){
+  const hash=new URLSearchParams(location.hash.slice(1));
+  if(!hash.has('access_token')&&!hash.has('error')&&!hash.has('error_code')){
+    await loadLocal();return;
+  }
+  history.replaceState(null,'',location.pathname+'#settings');
+  try{
+    const token=hash.get('access_token');
+    if(!token)throw Error('Tautan tidak berlaku atau kedaluwarsa. Minta tautan baru.');
+    const user=await api('/auth/v1/user','GET',undefined,token);
+    if(!user.email_confirmed_at)throw Error('Email belum terverifikasi.');
+    await openTeam({access_token:token,user});
+    tell('Berhasil masuk. Anda dapat membuat kata sandi untuk login berikutnya.');
+  }catch(err){await loadLocal();throw err}
 }

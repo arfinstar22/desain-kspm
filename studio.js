@@ -319,17 +319,49 @@ async function verify(code){
  }
 }
 function settings(){
- main.innerHTML='<div class="panel"><h2>'+(session?'Ruang tim · '+esc(session.role):'Ruang lokal')+'</h2><p>'+(session?'Data tersimpan di Supabase. Sesi berakhir saat halaman dimuat ulang.':'Data yang Anda simpan hanya tersedia di browser ini. Menghapus data situs juga akan menghapus draf dan pengurus lokal.')+'</p>'+
- (session?button('logout','Keluar'):CLOUD.url?'<form id="login">'+field('email','Email pengurus','','email','required')+field('pass','Kata sandi','','password','required')+'<div class="row"><button class="primary">Masuk ruang tim</button></div></form>':'<p>Ruang tim belum terhubung. Editor tetap bisa digunakan tanpa login.</p>')+'</div>';
- on('logout',async()=>{try{await api('/auth/v1/logout','POST')}finally{await loadLocal();route()}});
- if($('login'))$('login').onsubmit=async e=>{e.preventDefault();await signin($('email').value,$('pass').value);go('home')};
+ const shell='<div class="panel" id="account">';
+ if(session){
+  main.innerHTML=shell+'<h2>Ruang tim</h2><p>'+esc(session.email)+' · '+esc(({owner:'Pemilik',admin:'Admin',member:'Anggota'})[session.role])+'</p><p>Data tim tersimpan di Supabase. Masuk lagi setelah memuat ulang halaman. Simpan pekerjaan sebelum berpindah halaman.</p><div class="row">'+link('home','Buka studio')+button('logout','Keluar')+'</div><details open><summary>Buat atau ubah kata sandi</summary><p>Gunakan kata sandi khusus studio agar bisa masuk lagi tanpa tautan email.</p><form id="change">'+field('newPass','Kata sandi baru','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+field('repeatPass','Ulangi kata sandi','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+'<p>Minimal 12 karakter.</p><button class="primary">Simpan kata sandi</button></form></details></div>';
+  on('logout',async()=>{try{await api('/auth/v1/logout?scope=local','POST')}finally{await loadLocal();go('home')}});
+  $('change').onsubmit=async e=>{
+   e.preventDefault();
+   const form=e.currentTarget,pw=$('newPass').value;
+   if(pw!==$('repeatPass').value)return tell('Kedua kata sandi harus sama.');
+   const submit=form.querySelector('button');submit.disabled=true;
+   try{await api('/auth/v1/user','PUT',{password:pw});form.reset();tell('Kata sandi studio tersimpan.')}
+   catch{tell('Gagal mengubah kata sandi. Masuk kembali lewat tautan baru dan coba lagi.')}
+   finally{submit.disabled=false}
+  };
+  return;
+ }
+ main.innerHTML=shell+'<h2>Masuk ruang tim</h2><p>Gunakan email pengurus yang sudah terdaftar. Untuk pertama kali, isi email lalu pilih <b>Kirim tautan masuk</b>.</p><form id="login">'+
+ field('email','Email pengurus','','email','required autocomplete="username"')+
+ field('pass','Kata sandi studio','','password','autocomplete="current-password"')+
+ '<div class="row"><button class="primary" id="loginBtn">Masuk</button>'+button('sendLink','Kirim tautan masuk')+'</div><p role="status" id="loginMsg"></p></form></div>'+
+ '<section class="panel"><h3>Ruang lokal</h3><p>Data lokal tetap di browser ini dan terpisah dari ruang tim. Menghapus data situs akan menghapus draf dan pengurus lokal.</p>'+link('home','Lanjut di perangkat ini')+'</section>';
+ const msg=$('loginMsg'),mail=$('email'),pw=$('pass'),submit=$('loginBtn'),send=$('sendLink');
+ async function attempt(magic){
+  if(!mail.reportValidity())return;
+  if(!magic&&!pw.value){msg.textContent='Masukkan kata sandi studio atau pilih Kirim tautan masuk.';return}
+  submit.disabled=send.disabled=true;
+  msg.textContent=magic?'Mengirim tautan…':'Memuat data tim…';
+  try{
+   if(magic){
+    await api('/auth/v1/otp','POST',{email:mail.value.trim(),create_user:true},null);
+    msg.textContent='Periksa kotak masuk dan spam. Klik tautan dari Supabase untuk masuk, lalu buat kata sandi studio. Jangan bagikan tautan itu.';
+   }else{await signin(mail.value.trim(),pw.value);go('home')}
+  }catch(err){msg.textContent=err.message}
+  finally{submit.disabled=send.disabled=false}
+ }
+ on('sendLink',()=>attempt(true));
+ $('login').onsubmit=e=>{e.preventDefault();attempt(false)};
 }
 function route(){
  view++;if(dlg.open)dlg.close();document.body.classList.remove('open');
  const [raw,a,b]=location.hash.slice(1).split('/'),k=Object.hasOwn(labels,raw)||raw==='edit'?raw:'home';
  $('pageTitle').textContent=labels[k]||'Editor desain';
  $('nav').innerHTML=Object.keys(labels).map(key=>(key==='events'?'<small>ORGANISASI</small>':key==='check'?'<small>LAINNYA</small>':'')+'<a class="'+(key===k?'active':'')+'" href="#'+key+'">'+icon(key)+labels[key]+'</a>').join('');
- $('user').innerHTML='<div class="symbol">'+icon('device')+'</div><div><b>'+(session?'Ruang tim':'Ruang lokal')+'</b><small>'+(session?esc(session.role):'Di perangkat ini')+'</small></div>';
+ $('user').innerHTML='<div class="symbol">'+icon('device')+'</div><div><b>'+(session?'Ruang tim':'Masuk tim')+'</b><small>'+(session?esc(session.role):'Mode lokal')+'</small></div>';
  if(k==='home')home();
  else if(k==='edit'&&['cert','social','banner'].includes(a))editor(a,b);
  else if(Object.hasOwn(fields,k))library(k);
@@ -340,4 +372,4 @@ function route(){
  window.scrollTo(0,0)
 }
 window.onhashchange=route;
-loadLocal().catch(()=>tell('Penyimpanan browser tidak tersedia.')).finally(route);
+startWorkspace().catch(fail).finally(route);

@@ -40,3 +40,9 @@ dialog{background:var(--paper);color:inherit;border:0;border-radius:18px;padding
 @media(max-width:1100px){aside{width:205px}.shell{margin-left:205px}.tiles{gap:12px}.caption{padding:13px}.caption svg{display:none}.hero p{max-width:360px}.editor{grid-template-columns:minmax(0,1fr) 322px}}
 @media(max-width:930px){aside{display:none}.shell{margin:0}#menu,body.open aside{display:flex!important}body.open #shade{display:block!important;position:fixed;inset:0;z-index:9;background:#10101a66;border:none;border-radius:0}}
 @media(max-width:715px){.tiles{grid-template-columns:1fr 1fr}.editor{display:block}.stage{position:relative;top:0;padding:13px;margin-bottom:16px}.stage canvas{max-height:36vh}.hero{min-height:175px;padding:22px 5%}.hero p{font-size:12px;max-width:56%}.hero small{font-size:9px;letter-spacing:1px;margin-bottom:11px}.hero img{width:43%;right:0}h1{font-size:clamp(21px,5vw,30px);letter-spacing:-.7px}.hero em{display:block}header{height:64px;gap:4px;padding:0 3%}header b{font-size:15px}header .primary{font-size:12px;padding:10px}main{padding:19px 4% 44px}.panel{padding:16px}.caption h3{font-size:14px}.caption small{font-size:11px}.empty{gap:12px}.empty .symbol{display:none}h2{font-size:18px}.line{margin:22px 0 12px}.row{gap:7px}.row button{font-size:13px;padding:10px}.thumb{height:110px}.stage .row{margin-bottom:4px}dialog{padding:16px}}
+#account{max-width:620px;margin-bottom:18px}
+#account+.panel{max-width:620px}
+#account .row{margin:18px 0;gap:12px}
+#account summary{font-weight:650}
+#account p{overflow-wrap:anywhere}
+#loginMsg{color:var(--ink)}
