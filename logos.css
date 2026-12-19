@@ -1,9 +1,22 @@
 .logoPicker{margin:16px 0}
 .logoPicker summary{cursor:pointer;font-weight:650;font-size:14px}
 .logoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:7px;margin:12px 0}
-.logoGrid label{position:relative;display:grid;gap:5px;justify-items:center;text-align:center;cursor:pointer;font-size:12px;padding:6px;margin:0;color:inherit;border:1px solid var(--line,#ddd);border-radius:10px;overflow-wrap:anywhere;min-width:0}
-.logoGrid label:has(:checked){border-color:var(--red,#bd2916);background:var(--active,#fff3ec)}
+.logoTile{position:relative;display:grid;gap:5px;justify-items:center;text-align:center;cursor:pointer;font-size:12px;padding:5px 5px 1px;margin:0;color:inherit;border:1px solid var(--line,#ddd);border-radius:10px;overflow-wrap:anywhere;min-width:0}
+.logoTile:has(:checked){border-color:var(--red,#bd2916);background:var(--active,#fff3ec)}
 .logoGrid img{width:100%;height:50px;object-fit:contain;background:white;border-radius:6px;padding:5px;min-width:0}
 .logoGrid input[type=checkbox]{position:absolute;top:2px;left:2px;margin:0;width:16px;height:16px;cursor:pointer;accent-color:#c22f14}
 .logoActions{display:flex;gap:16px}
 .logoActions button{font-size:12px;padding:4px 0;background:none;color:var(--red,#ad2d0b);border:none;height:auto;cursor:pointer}
+.logoPicker .logoHint{margin:9px 0 0;font-size:12px;color:var(--sub,#646464)}
+.logoTile{user-select:none;align-content:space-between;grid-template-columns:100%}
+.logoTile label{display:grid;width:100%;margin:0;gap:4px;font:inherit;cursor:grab;min-width:0;grid-template-columns:100%}
+.logoTile img{touch-action:none;-webkit-touch-callout:none}
+.logoSteps{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:11px}
+.logoSteps button{display:grid;place-items:center;padding:0;width:30px;height:28px;min-height:0;flex:none;background:transparent;color:inherit;border:0;border-radius:6px;cursor:pointer}
+.logoSteps button:disabled{opacity:.2;cursor:default}
+.logoSteps button:enabled:hover{background:#8882}
+.logoSteps svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2}
+.logoTile.moving{z-index:10;opacity:.86;box-shadow:0 6px 16px #0002;background:var(--paper,#fff)}
+.logoTile.moving,.logoTile.moving *{pointer-events:none}
+.logoGrid:has(.moving){cursor:grabbing}
+.logoTile.dropHere{outline:2px dashed var(--red,#bd2916);outline-offset:1px}

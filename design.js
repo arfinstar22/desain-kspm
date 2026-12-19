@@ -58,31 +58,93 @@ function logoLibrary(){
 }
 function selectedLogos(d){
  const lib=new Map(logoLibrary().map(a=>[a.key,a]));
- const list=d.brand.map(k=>lib.get(k)).filter(Boolean);
- if(d.extra)list.push({src:d.extra});
- return list;
+ if(d.extra)lib.set('legacy',{key:'legacy',src:d.extra});
+ const keys=d.extra&&!d.brand.includes('legacy')?[...d.brand,'legacy']:d.brand;
+ return keys.map(k=>lib.get(k)).filter(Boolean);
 }
 function mountLogos(root,d,change){
  const list=logoLibrary(),legacy=d.extra;
  const match=legacy&&list.find(a=>a.src===legacy);
- if(match){
-  if(!d.brand.includes(match.key))d.brand.push(match.key);
-  delete d.extra;
- }else if(legacy)list.push({key:'legacy',title:'Logo lama',src:legacy});
- root.innerHTML='<summary></summary><div class="logoGrid">'+list.map(a=>
-  '<label><input type="checkbox" value="'+esc(a.key)+'" '+(d.brand.includes(a.key)||a.key==='legacy'?'checked':'')+'><img alt="" src="'+esc(a.src)+'"><span>'+esc(a.title)+'</span></label>'
+ if(legacy){
+  const key=match?.key||'legacy';
+  if(!match)list.push({key,title:'Logo lama',src:legacy});
+  if(match)delete d.extra;
+  d.brand=[...new Set([...d.brand.map(k=>k==='legacy'?key:k),key])];
+ }
+ // Keep unchecked marks in their slots when reopening a draft.
+ const order=d.logoOrder||d.brand;
+ const position=a=>order.includes(a.key)?order.indexOf(a.key):order.length;
+ list.sort((a,b)=>position(a)-position(b));
+ const arrow=(dir,title)=>'<button type="button" data-step="'+dir+'" aria-label="Geser '+esc(title)+(dir<0?' ke kiri':' ke kanan')+'">'+
+  '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(dir<0?'M15 6l-6 6 6 6':'M9 6l6 6-6 6')+'"/></svg></button>';
+ root.innerHTML='<summary></summary><p class="logoHint">Seret gambar atau gunakan panah untuk mengatur urutan.</p><div class="logoGrid">'+list.map(a=>
+  '<div class="logoTile"><label><input type="checkbox" value="'+esc(a.key)+'" '+(d.brand.includes(a.key)?'checked':'')+'><img draggable="false" alt="" src="'+esc(a.src)+'"><span>'+esc(a.title)+'</span></label>'+
+  '<div class="logoSteps">'+arrow(-1,a.title)+'<b aria-hidden="true"></b>'+arrow(1,a.title)+'</div></div>'
  ).join('')+'</div><div class="logoActions"><button type="button">Pilih semua</button><button type="button">Kosongkan</button></div>';
- const boxes=[...root.querySelectorAll('input')];
+ const grid=root.querySelector('.logoGrid');
  function sync(update){
-  const keys=boxes.filter(b=>b.checked).map(b=>b.value);
+  const boxes=[...grid.querySelectorAll('input')],keys=[];
+  boxes.forEach((b,i)=>{
+   const tile=b.closest('.logoTile');
+   tile.querySelector('b').textContent=b.checked?keys.push(b.value):'–';
+   tile.querySelector('[data-step="-1"]').disabled=i===0;
+   tile.querySelector('[data-step="1"]').disabled=i===boxes.length-1;
+  });
   root.querySelector('summary').textContent='Logo · '+keys.length+' dari '+list.length;
   if(!update)return;
-  d.brand=keys.filter(k=>k!=='legacy');
-  if(legacy)d.extra=keys.includes('legacy')?legacy:'';
+  d.logoOrder=boxes.map(b=>b.value);
+  d.brand=keys;
+  if(legacy&&!match)d.extra=keys.includes('legacy')?legacy:'';
   change();
  }
+ function move(tile,target){
+  if(!target||tile===target)return;
+  const tiles=[...grid.children];
+  if(tiles.indexOf(tile)<tiles.indexOf(target))target.after(tile);
+  else target.before(tile);
+  sync(true);
+ }
+ grid.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{
+  const tile=btn.closest('.logoTile');
+  move(tile,btn.dataset.step==='1'?tile.nextElementSibling:tile.previousElementSibling);
+  (btn.disabled?tile.querySelector('button:enabled'):btn)?.focus({preventScroll:true});
+ });
+ let drag;
+ grid.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.closest('label')||e.target.matches('input'))return;
+  drag={tile:e.target.closest('.logoTile'),id:e.pointerId,x:e.clientX,y:e.clientY};
+ };
+ grid.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const {tile,x,y}=drag;
+  if(!drag.active){
+   if(Math.hypot(e.clientX-x,e.clientY-y)<6)return;
+   grid.setPointerCapture(e.pointerId);
+   drag.active=true;
+   tile.classList.add('moving');
+  }
+  tile.style.transform='translate('+(e.clientX-x)+'px,'+(e.clientY-y)+'px)';
+  const target=root.ownerDocument.elementFromPoint(e.clientX,e.clientY)?.closest('.logoTile');
+  drag.target?.classList.remove('dropHere');
+  drag.target=grid.contains(target)?target:null;
+  drag.target?.classList.add('dropHere');
+ };
+ function finish(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  const {tile,target,active}=drag;drag=null;
+  if(!active)return;
+  tile.style.transform='';
+  tile.classList.remove('moving');
+  target?.classList.remove('dropHere');
+  if(e.type==='pointerup')move(tile,target);
+ }
+ grid.onpointerup=grid.onpointercancel=finish;
+ grid.onlostpointercapture=e=>{if(e.target===grid)finish(e)};
+ grid.onpointerleave=e=>{if(!drag?.active)drag=null};
  root.oninput=e=>{e.stopPropagation();sync(true)};
- root.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{boxes.forEach(b=>b.checked=!i);sync(true)});
+ root.querySelectorAll('.logoActions button').forEach((btn,i)=>btn.onclick=()=>{
+  grid.querySelectorAll('input').forEach(b=>b.checked=!i);sync(true);
+ });
  sync(false);
 }
 function prepareCardLogos(d){
