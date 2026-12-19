@@ -128,7 +128,7 @@ function loadAdmin(){
   for(const src of ['vendor/qr.js','card.js','files.js','design.js','layout.js','admin.js']){
    await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src=src+'?v=26b';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
+    tag.src=src+'?v=26c';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
     document.head.append(tag);
    });
   }
@@ -182,7 +182,7 @@ async function route(){
   if(current!==view||!canEdit())return;
   if(k==='idcard'){
    document.body.classList.add('card-mode');
-   main.innerHTML='<iframe title="Editor ID Card" id="cardEditor" src="id-card.html?v=26b"></iframe>';
+   main.innerHTML='<iframe title="Editor ID Card" id="cardEditor" src="id-card.html?v=26c"></iframe>';
    return;
   }
   $('create').innerHTML=icon('plus')+'Buat desain';$('create').hidden=false;

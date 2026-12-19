@@ -6,17 +6,17 @@ Aplikasi statis untuk satu kepengurusan aktif. GitHub Pages menggunakan cabang `
 
 ## Portal 2026
 
-Pengunjung dan anggota dapat membuka [Struktur](https://arfinstar22.github.io/desain-kspm/#structure), [Daftar anggota](https://arfinstar22.github.io/desain-kspm/#directory) dan verifikasi QR tanpa login. Daftar dapat dicari berdasarkan nama, jabatan, atau divisi.
+Pengunjung dan anggota dapat membuka [Struktur](https://arfinstar22.github.io/desain-kspm/#structure), [Daftar anggota](https://arfinstar22.github.io/desain-kspm/#directory) dan verifikasi QR tanpa login. Daftar dapat dicari berdasarkan nama, jabatan, divisi, atau program studi.
 
 Untuk menerbitkan profil, masuk sebagai admin atau pemilik. Pilih **Pengurus → Tambah** atau **Impor Excel**. Centang **Tampilkan di portal publik 2026** hanya untuk data yang boleh dibagikan. Saat impor, pilihan berlaku untuk seluruh berkas. Untuk menarik profil, buka **Edit**, hapus centang dan simpan. Profil baru bersifat privat secara bawaan.
 
-Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan dan divisi lewat `studio_directory()`. Foto, prodi, NPM, dan isi dokumen studio tetap privat.
+Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan, divisi, dan program studi yang disetujui lewat `studio_directory()`. Foto, NPM, dan isi dokumen studio tetap privat.
 
 ## Pengumpulan data ID Card
 
 Masuk ke **Pengurus → Bagikan formulir**. Salin tautan aktif atau tunjukkan QR kepada pengurus. Tautan bersama memberi izin mengirim data tanpa akun. Tautan tidak dibagikan di menu publik. Pemegang tautan tidak dapat melihat kiriman orang lain. Tutup setelah selesai atau ganti tautan bila tersebar. Mengganti tautan langsung membatalkan tautan lama dan memulai kuota baru sebanyak 50 kiriman. Data yang sudah masuk tetap tersimpan.
 
-Nama lengkap, jabatan, divisi, persetujuan dan pasfoto wajib. NPM dan program studi opsional. Foto dipotong sesuai pratinjau 3 × 4 dan dikompresi menjadi JPEG 900 × 1200 piksel. Foto disimpan bersama data privat di Supabase dalam satu transaksi. Berkas asli tidak dikirim. Admin dapat menekan **Muat ulang** di halaman Pengurus untuk melihat kiriman saat studio sudah terbuka. Pilih **Periksa** untuk mengoreksi atau menyetujui data. Publikasi profil memerlukan persetujuan terpisah. Cek identitas pengirim sebelum mencetak atau menerbitkan profil karena formulir tidak memverifikasi identitas mahasiswa.
+Nama lengkap, jabatan, divisi, NPM, program studi, persetujuan dan pasfoto wajib. NPM dan program studi tidak dicetak di ID Card. Foto dipotong sesuai pratinjau 3 × 4 dan dikompresi menjadi JPEG 900 × 1200 piksel. Foto disimpan bersama data privat di Supabase dalam satu transaksi. Berkas asli tidak dikirim. Admin dapat menekan **Muat ulang** di halaman Pengurus untuk melihat kiriman saat studio sudah terbuka. Pilih **Periksa** untuk mengoreksi atau menyetujui data. Publikasi profil memerlukan persetujuan terpisah. Cek identitas pengirim sebelum mencetak atau menerbitkan profil karena formulir tidak memverifikasi identitas mahasiswa.
 
 ## Galeri
 
@@ -31,7 +31,7 @@ Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinst
 ## Cara pakai
 
 - **ID Card** — Isi nama dan jabatan, lalu masukkan foto JPG, PNG atau WebP. Geser foto dan atur zoom. Unduh PNG 2.000 × 3.400 piksel atau cetak pada skala 100% tanpa header dan footer untuk kartu 50 × 85 mm. Bingkai asli memuat Instagram @kspm_gi_unidayan dan TikTok @kspm_unidayan.
-- **Pengurus** — Tambahkan satu orang atau impor XLSX/CSV. Unduh contoh CSV dari dialog impor. Gunakan kolom Nama, Jabatan, Divisi, NPM, Prodi, Foto. Pilih foto bersama-sama dan cocokkan lewat nama berkas. Untuk kartu satuan, klik ID Card di samping nama pengurus. Untuk satu tim, pilih ID Card massal lalu ZIP per PNG atau cetak 9 kartu per A4.
+- **Pengurus** — Tambahkan satu orang atau impor XLSX/CSV. Unduh contoh CSV dari dialog impor. Gunakan kolom Nama, Jabatan, Divisi, NPM, Prodi, Foto. Nama, NPM, dan Prodi wajib untuk impor pengurus. Pilih foto bersama-sama dan cocokkan lewat nama berkas. Untuk kartu satuan, klik ID Card di samping nama pengurus. Untuk satu tim, pilih ID Card massal lalu ZIP per PNG atau cetak 9 kartu per A4.
 - **Kegiatan** — Simpan judul, tema, tempat, tanggal, pemateri dan tautan pendaftaran. Klik Buat desain pada kegiatan untuk menggunakan isian yang sama di beberapa desain. Periksa kembali jika data kegiatan berubah karena draf menyimpan salinan.
 - **Sertifikat** — Atur nomor awal, peran, nama penandatangan dan tema. Untuk cetak massal, unggah XLSX/CSV dengan kolom Nama dan Peran. Periksa daftar, lalu unduh ZIP berisi PDF terpisah atau satu PDF gabungan. Gunakan lembar pertama, header pada baris pertama dan maksimal 300 baris data per proses. Pecah menjadi beberapa berkas untuk perangkat dengan memori kecil.
 - **Spanduk** — Pilih ukuran atau isi ukuran sendiri dalam cm. Utamakan SVG untuk cetak besar. Teks dan ornamen berbentuk vektor, sedangkan foto dan logo mengikuti resolusi sumber. PDF berisi gambar. Periksa ukuran dan font bersama percetakan.

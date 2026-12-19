@@ -45,12 +45,12 @@ const fields={
  assets:[['title','Nama aset']]
 };
 function publishBox(item={}){
- return '<label><input id="publish" type="checkbox" '+(item.published&&item.period==='2026'?'checked':'')+'> Tampilkan di portal publik 2026</label><small>Semua pengunjung dapat melihat nama, jabatan, dan divisi. Pastikan pengurus menyetujuinya. Foto, NPM, dan prodi tetap privat.</small>';
+ return '<label><input id="publish" type="checkbox" '+(item.published&&item.period==='2026'?'checked':'')+'> Tampilkan di portal publik 2026</label><small>Semua pengunjung dapat melihat nama, jabatan, divisi, dan program studi. Pastikan pengurus menyetujuinya. Foto dan NPM tetap privat.</small>';
 }
 function editRecord(type,item={}){
  if(!canEdit())return;
  const cat=type==='assets',key=cat?'src':'photo';
- modal(labels[type],'<form id="record">'+fields[type].map(([k,v,t],i)=>field(k,v,item[k],t,!i?'required maxlength="160"':'maxlength="200"')).join('')+
+ modal(labels[type],'<form id="record">'+fields[type].map(([k,v,t],i)=>field(k,v,item[k],t,type==='members'&&k==='npm'?npmAttrs+' maxlength="25"':type==='members'&&k==='study'?'required maxlength="100"':!i?'required maxlength="160"':'maxlength="200"')).join('')+
  (type==='events'?'':upload('image',cat?'Logo atau gambar':'Foto anggota'))+
  (type==='members'&&item.submittedAt?'<small>Kiriman formulir · '+esc(new Date(item.submittedAt).toLocaleString('id-ID',{timeZone:'Asia/Makassar'}))+' WITA</small>':'')+
  (type==='members'?publishBox(item):'')+
@@ -60,7 +60,8 @@ function editRecord(type,item={}){
   e.preventDefault();
   let data={...item,type};for(const [k] of fields[type])data[k]=$(k).value.trim();
   if(!data[fields[type][0][0]])return tell('Lengkapi nama.');
-  if(type==='members')Object.assign(data,{period:'2026',review:false,published:$('publish').checked});
+  if(type==='members'&&academicError(data))return tell(academicError(data));
+  if(type==='members')Object.assign(data,{period:'2026',review:false,published:$('publish').checked,shareStudy:$('publish').checked});
   if($('image')?.files[0])data[key]=await imageData($('image').files[0]);
   if(cat&&!data.src)return tell('Pilih gambar terlebih dahulu.');
   await put(data);dlg.close();route();
@@ -74,7 +75,7 @@ function library(type){
  main.innerHTML=head(peoplePage?'Pengurus 2026':labels[type],(canEdit()?tools+button('add',icon('plus')+'Tambah','primary'):'') )+
  (peoplePage?intakePanel(all)+'<p>Isi jabatan “Ketua Umum” untuk menampilkan pimpinan di beranda. Gunakan nama divisi yang sama untuk satu tim. '+link('structure','Lihat struktur')+'</p>':'')+
  (events?'<p>Masukkan data satu kali untuk membuat beberapa desain dengan informasi yang sama.</p>':'')+base+
- (all.length?'<div class="list">'+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
+ (all.length?'<div class="list">'+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,item.study,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
  (events?button('use'+item.id,'Buat desain'):(peoplePage?button('use'+item.id,'ID Card'):'<a class="btn" download="'+esc(safeName(item.title))+'.webp" href="'+esc(item.src)+'">Unduh</a>'))+
  (canEdit()?button('edit'+item.id,item.review?'Periksa':'Edit')+removeBtn(item.id):'')+'</div></article>').join('')+'</div>':empty(type,'Belum ada data',canEdit()?'Tambahkan data untuk dipakai kembali di studio.':'Data tersedia sesuai izin akun.'));
  on('formManage',manageIntake);on('reloadMembers',route);
@@ -217,11 +218,11 @@ function batch(mode,d){
  button('sample','Unduh contoh CSV','link')+
  field('sheet','Daftar Excel / CSV','', 'file','accept=".xlsx,.csv"')+
  (cert?'':field('photos','Pilih beberapa foto','', 'file','accept="image/png,image/jpeg,image/webp" multiple'))+
- (importing?publishBox():'')+
+ (importing?'<p>Nama, NPM, dan program studi wajib diisi untuk setiap pengurus.</p>'+publishBox():'')+
  (cert?(session&&canEdit()?'<label><input id="official" type="checkbox"> Terbitkan dengan QR unik per peserta</label>':'<small>Ekspor draf tanpa QR. Masuk sebagai admin untuk menerbitkan sertifikat.</small>'):'')+
  '<p id="summary"></p><div id="review"></div><div class="row" id="out"></div>');
  let rows=importing?[]:ready.map(x=>({...x})),photos=new Map(),busy=false;
- on('sample',()=>download(new Blob(['\ufeff'+(cert?'Nama,Peran\nNama Satu,Peserta\nNama Dua,Panitia':'Nama,Jabatan,Divisi,NPM,Prodi,Foto\nNama Satu,Ketua,Kominfo,,,satu.png\nNama Dua,Anggota,Kominfo,,,dua.png')],{type:'text/csv'}),'contoh.csv'));
+ on('sample',()=>download(new Blob(['\ufeff'+(cert?'Nama,Peran\nNama Satu,Peserta\nNama Dua,Panitia':'Nama,Jabatan,Divisi,NPM,Prodi,Foto\nNama Satu,Ketua,Kominfo,00000001,Teknik Informatika,satu.png\nNama Dua,Anggota,Kominfo,00000002,Manajemen,dua.png')],{type:'text/csv'}),'contoh.csv'));
  const norm=s=>s.toLowerCase().replace(/\.(png|jpe?g|webp)$/i,'').replace(/[\s_-]/g,'');
  const match=p=>photos.get(norm(p.photoName||p.name));
  function review(){
@@ -231,9 +232,11 @@ function batch(mode,d){
      if(seen.has(norm(p.name)))dup++;seen.add(norm(p.name));
      if(!p.photo&&!match(p))missing++;
    }
-   $('summary').textContent=rows.length?rows.length+' baris · '+invalid+' tanpa nama · '+dup+' nama berulang'+(cert?'':' · '+missing+' tanpa foto'):'Pilih berkas untuk memulai.';
-   $('review').innerHTML=rows.length?'<details><summary>Periksa daftar</summary><ol>'+rows.map((x,i)=>'<li>'+esc(x.name||'Nama kosong')+' · '+esc(x.job||d?.job||'—')+' '+(cert?esc(serial(d,i)):x.photo||match(x)?'✓':'')+'</li>').join('')+'</ol></details>':'';
-   if(invalid||!rows.length||rows.length>300){
+   const errors=importing?rows.map(academicError):[];
+   const count=errors.filter(Boolean).length;
+   $('summary').textContent=rows.length?rows.length+' baris · '+invalid+' tanpa nama · '+dup+' nama berulang'+(cert?'':' · '+missing+' tanpa foto')+(count?' · '+count+' baris bermasalah pada NPM atau prodi. Lihat Periksa daftar.':''):'Pilih berkas untuk memulai.';
+   $('review').innerHTML=rows.length?'<details><summary>Periksa daftar</summary><ol>'+rows.map((x,i)=>'<li>'+esc(x.name||'Nama kosong')+' · '+esc(x.job||d?.job||'—')+' '+(cert?esc(serial(d,i)):x.photo||match(x)?'✓':'')+(errors[i]?' · '+errors[i]:'')+'</li>').join('')+'</ol></details>':'';
+   if(invalid||count||!rows.length||rows.length>300){
     $('out').innerHTML=rows.length>300?'Bagi daftar menjadi maksimal 300 baris.':'';return;
    }
    $('out').innerHTML=importing?button('collect','Simpan pengurus','primary'):button('collect',cert?'ZIP per PDF':'ZIP per PNG','primary')+button('combined',cert?'PDF gabungan':'Cetak A4 (9 kartu)');
@@ -263,7 +266,7 @@ function batch(mode,d){
       const p={...rows[i]},idx=String(i+1).padStart(3,'0');
       if(!cert&&match(p))p.photo=await imageData(match(p));
       if(importing){
-        delete p.photoName;await put({...p,type:'members',period:'2026',published:$('publish').checked});progress++;continue;
+        delete p.photoName;await put({...p,type:'members',period:'2026',published:$('publish').checked,shareStudy:$('publish').checked});progress++;continue;
       }
       if(cert){
         const c=document.createElement('canvas');
@@ -363,7 +366,7 @@ async function manageIntake(){
   try{
    const data=await api(rest+'rpc/studio_form_control','POST',{action});
    if(!box.isConnected||!dlg.open||!canEdit())return;
-   const url=siteRoot+'#form/'+data.invite;
+   const url=siteRoot+'?v=26c#form/'+data.invite;
    const full=data.received>=data.capacity,available=data.active&&!full;
    box.innerHTML='<b>'+(full?'Kuota penuh':available?'Aktif':'Ditutup')+'</b> · '+data.received+' dari '+data.capacity+' kiriman pada tautan ini'+
     (available?'<p>Bagikan hanya ke grup pengurus. Siapa pun yang punya tautan bisa mengirim data tanpa login.</p>'+

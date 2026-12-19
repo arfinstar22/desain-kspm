@@ -1,4 +1,4 @@
-body.portal{--bg:#fff;--paper:#fff;--ink:#10274d;--sub:#546680;--line:#dce4ef;--red:#1655bd;--cta:#124fb6;--active:#ecf3ff;color-scheme:light;display:flex;min-height:100vh;flex-direction:column}
+body.portal{--bg:#fff;--paper:#fff;--ink:#262523;--sub:#645e58;--line:#e9e4dd;--red:#b32b09;--cta:#ac280b;--active:#fff1da;color-scheme:light;display:flex;min-height:100vh;flex-direction:column}
 .portal #sidebar,.portal .shell>header,.card-mode #sidebar,.card-mode .shell>header,body:not(.portal) #mast,body:not(.portal) #base{display:none!important}
 .portal .shell,.card-mode .shell{margin:0;flex:1}
 .card-mode main{max-width:none;padding:0}
@@ -19,26 +19,36 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#10274d;--sub:#546680;--line:#dce4ef;--
 .top nav a[aria-current]:after{position:absolute;content:'';height:3px;background:currentColor;border-radius:4px;bottom:0;left:0;right:0}
 .top .enter{color:var(--ink);font-size:13px;padding:9px 16px}
 .top .enter svg{width:16px;transform:rotate(-40deg)}
-.ocean{background:radial-gradient(ellipse at 95% 110%,#308eed 0%,transparent 59%),linear-gradient(120deg,#071d46 4%,#113b87 57%,#155cd6);color:white;position:relative;overflow:hidden;border-radius:23px}
+.welcome{background:#fffaee;color:var(--ink);position:relative;overflow:hidden;border-radius:23px;isolation:isolate}
+.welcome .brandArc{width:47%;height:auto;position:absolute;right:-5%;top:50%;transform:translateY(-50%);stroke:none;overflow:visible;z-index:-1}
 .lead{position:relative;padding:clamp(36px,4.2vw,64px) 5.5%}
-.ocean .tide{width:85%;height:114%;position:absolute;right:-4%;top:-2%;opacity:.67;stroke-width:.87;stroke:none}
 .eyebrow{display:flex;align-items:center;gap:11px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px}
-.eyebrow:before{content:'';width:25px;height:3px;background:#ffc14c}
-.ocean h1{font-size:clamp(43px,5.1vw,71px);letter-spacing:-.055em;line-height:1.04;margin:21px 0 13px}
-.ocean p{color:#e1edff;font-size:clamp(15px,1.45vw,20px);margin-bottom:30px}
-.ocean .btn{color:#11326d;gap:18px;padding:12px 20px;border:0}
-.ocean .btn:hover{background:#e4f1ff}
+.eyebrow:before{content:'';width:25px;height:3px;background:linear-gradient(90deg,#fdf706 0 25%,#fcb205 25% 50%,#f96404 50% 75%,#fc0403 75%)}
+.welcome h1{font-size:clamp(43px,5.1vw,71px);letter-spacing:-.055em;line-height:1.04;margin:21px 0 13px}
+.welcome p{color:#554c42;font-size:clamp(15px,1.45vw,20px);margin-bottom:30px}
+.welcome .btn{color:white;background:#262523;gap:18px;padding:12px 20px;border:0}
+.welcome .btn svg{color:#fdf706}
+.welcome .btn:hover{background:#a72b0e}
+.portal .top nav a[aria-current]:after{background:linear-gradient(90deg,#fdf706,#fcb205,#f96404,#fc0403)}
+.portal .top nav a[aria-current]{color:var(--ink);font-weight:700}
+.portal .services a>svg:first-child,.portal .pending>svg:first-child{color:#df3b07}
+.study{display:block;font-size:13px;color:#973400;margin-top:5px;font-weight:600}
+.chief .study{color:#fcb205}
+.portal .record header.issuer{background:#262523;border-bottom-color:#fcb205}
+.portal .record .issuer small{color:#fff4df}
+@media(min-width:561px) and (max-width:740px){.welcome .brandArc{right:-12%}.welcome h1{font-size:5.8vw}.search select{max-width:28%}}
+
 .portal .link:hover,.bottom a:hover{text-decoration:underline}
 .org{margin:36px 0 20px}
 .org .line{gap:6px;margin-bottom:18px}
 .org h2{font:700 clamp(20px,2vw,26px) Montserrat,sans-serif;letter-spacing:-.8px}
 .pending,.person,.services a{gap:17px;padding:24px;border-radius:16px;border:1px solid var(--line)}
-.pending{background:#f5f8fd;border-color:#edf1f8;margin:18px 0}
+.pending{background:#fffbf4;border-color:#f4ead8;margin:18px 0}
 .pending svg:first-child,.services a>svg:first-child{width:26px;height:26px;color:var(--red);stroke-width:1.5}
 .pending .link,.services a>svg:last-child{margin-left:auto}
 .pending p,.person p,.services p{margin:4px 0 0}
 .services,.people{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.services a:hover{border-color:#86ace9;color:var(--red)}
+.services a:hover{border-color:#f96404;color:var(--red)}
 .bottom{border-top:1px solid var(--line);padding:25px 0;flex-wrap:wrap;font-size:13px;color:var(--sub)}
 .bottom div{gap:19px}
 .title{margin:18px 0 32px}
@@ -47,11 +57,11 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#10274d;--sub:#546680;--line:#dce4ef;--
 .people{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
 .person{min-width:0;overflow-wrap:anywhere;gap:13px;padding:21px}
 .person span{display:grid;place-items:center;width:47px;height:47px;flex:none;border-radius:50%;background:var(--active);color:var(--red);font-weight:700}
-.chief .person{background:#103879;color:white;border:none;width:min(440px,100%);margin:0 auto 22px;padding:26px}
-.chief .person p{color:#daeaff}
+.chief .person{background:#262523;color:white;border:none;width:min(440px,100%);margin:0 auto 22px;padding:26px}
+.chief .person p{color:#fff8e9}
 .division{padding:26px 0;border-top:1px solid var(--line)}
 .division h2{margin-bottom:16px;overflow-wrap:anywhere}
-.search select{max-width:235px}
+.search select{max-width:min(27%,235px)}
 .search{gap:12px;margin-bottom:12px}
 .portal #account,.access{max-width:540px;margin:4vh auto;padding:clamp(20px,4vw,36px)}
 .portal #account h2{margin-bottom:14px}
@@ -71,13 +81,13 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#10274d;--sub:#546680;--line:#dce4ef;--
  .pending{flex-wrap:wrap}.pending div{flex:1;min-width:170px}
 }
 @media(max-width:560px){
- .ocean{border-radius:16px}
- .ocean h1{font-size:clamp(31px,8.6vw,44px);margin:19px 0 11px}
- .lead{padding:33px 6% 65px}
- .ocean .tide{width:135%;height:54%;top:auto;bottom:-5%;right:-5%}
+ .welcome{border-radius:16px}
+ .welcome h1{font-size:clamp(31px,8.6vw,44px);margin:19px 0 11px}
+ .lead{padding:33px 6% 46px}
+ .welcome .brandArc{width:min(48%,193px);right:-18%;top:auto;bottom:-10px;transform:rotate(28deg)}
  .eyebrow{font-size:9px;letter-spacing:1.5px}
- .ocean .btn{font-size:13px;padding:10px 14px;gap:10px}
- .ocean p{font-size:13px;margin-bottom:25px}
+ .welcome .btn{font-size:13px;padding:10px 14px;gap:10px}
+ .welcome p{font-size:13px;margin-bottom:25px}
  .org{margin:25px 0 14px}
  .portal h3{font-size:15px}
  .pending p,.services p{font-size:13px}

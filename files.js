@@ -87,9 +87,9 @@ async function people(file){
   const rows=/\.xlsx$/i.test(file.name)?await xlsx(file):csv(await file.text());
   const heads=(rows.shift()||[]).map(v=>String(v).trim().toLowerCase());
   const col=(...keys)=>heads.findIndex(k=>keys.includes(k));
-  let n=col('nama','nama lengkap','name'),j=col('jabatan','peran','role'),f=col('foto','file'),m=col('npm'),d=col('divisi'),s=col('prodi');
+  let n=col('nama','nama lengkap','name'),j=col('jabatan','peran','role'),f=col('foto','file'),m=col('npm'),d=col('divisi'),s=col('prodi','program studi','jurusan');
   if(n<0)throw Error('Baris pertama harus berisi judul kolom Nama.');
-  return rows.filter(r=>r.some(v=>v?.trim())).map(r=>({name:r[n]?.trim()||'',job:r[j]?.trim()||'',photoName:r[f]?.trim()||'',npm:r[m]||'',division:r[d]||'',study:r[s]||''}));
+  return rows.filter(r=>r.some(v=>v?.trim())).map(r=>({name:r[n]?.trim()||'',job:r[j]?.trim()||'',photoName:r[f]?.trim()||'',npm:r[m]?.trim()||'',division:r[d]||'',study:r[s]?.trim()||''}));
 }
 // A single high-resolution JPEG per page, with physical PDF dimensions in mm.
 async function jpeg(c){

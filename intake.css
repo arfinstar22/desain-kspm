@@ -3,18 +3,18 @@
 .intake>p{font-size:15px;margin-bottom:25px}
 .intake .eyebrow,.access .eyebrow{color:var(--red)}
 .access .eyebrow{margin-bottom:16px}
-#intakeForm{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #15316909}
+#intakeForm{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #31231509}
 #intakeForm section{padding:clamp(21px,3vw,34px)}
 #intakeForm h2{font-size:19px}
 #intakeForm label{font-size:14px}
 #intakeForm input:not([type=checkbox]){font-size:16px;padding:11px 12px}
 .bio h2{margin-bottom:18px}
 .bio input::placeholder{color:#73829a;font-size:14px}
-.portrait{background:#f5f8fe;text-align:center}
+.portrait{background:#fffaee;text-align:center}
 .portrait p,.permission p{font-size:13px}
-.crop{margin:0 auto 12px;width:156px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#e6eefb}
+.crop{margin:0 auto 12px;width:156px;aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#ffefd4}
 #portrait{width:100%;display:block;touch-action:none;cursor:move}
-#photoPrompt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;width:100%;height:100%;margin:0;border-radius:12px;color:var(--red);border:1px dashed #84a5d6}
+#photoPrompt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;width:100%;height:100%;margin:0;border-radius:12px;color:var(--red);border:1px dashed #d69040}
 #photoPrompt svg{width:32px;height:32px}
 #intakeForm #portraitFile{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .portrait:focus-within:has(#portraitFile:focus) .crop{outline:2px solid var(--red);outline-offset:3px}

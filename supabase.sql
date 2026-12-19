@@ -91,10 +91,19 @@ $$;
 revoke execute on function studio_private.authorize_email() from public,anon,authenticated;
 create trigger studio_approved_accounts after insert or update of email,email_confirmed_at on auth.users
 for each row execute function studio_private.authorize_email();
+alter table public.studio_items add constraint member_academic_fields check (
+ kind <> 'members' or coalesce((
+  jsonb_typeof(payload->'npm')='string' and payload->>'npm' ~ '^[A-Za-z0-9.-]{4,25}$'
+  and jsonb_typeof(payload->'study')='string'
+  and length(btrim(payload->>'study')) between 1 and 100
+  and payload->>'study' ~ '[^[:space:]]' and payload->>'study' !~ '[<>[:cntrl:]]'
+ ),false)
+);
 -- Only this projection may be listed without a studio role. No IDs or raw payloads.
-create function studio_private.directory_2026() returns table(name text,job text,division text)
+create function studio_private.directory_2026() returns table(name text,job text,division text,study text)
 language sql stable security definer set search_path='' as $$
- select btrim(i.payload->>'name'), btrim(i.payload->>'job'), btrim(i.payload->>'division')
+ select btrim(i.payload->>'name'), btrim(i.payload->>'job'), btrim(i.payload->>'division'),
+  case when i.payload->'shareStudy'='true'::jsonb then btrim(i.payload->>'study') end
  from public.studio_items i
  where i.kind='members' and i.payload->>'period'='2026' and i.payload->'published'='true'::jsonb
  and jsonb_typeof(i.payload->'name')='string' and btrim(i.payload->>'name')<>''
@@ -102,7 +111,7 @@ language sql stable security definer set search_path='' as $$
  and coalesce(jsonb_typeof(i.payload->'division'),'string')='string'
  order by 1,2,3;
 $$;
-create function public.studio_directory() returns table(name text,job text,division text)
+create function public.studio_directory() returns table(name text,job text,division text,study text)
 language sql stable security invoker set search_path='' as $$
  select * from studio_private.directory_2026();
 $$;
@@ -177,7 +186,9 @@ begin
    or coalesce(length(full_name),0) not between 1 and 100
    or coalesce(length(position_name),0) not between 1 and 80
    or coalesce(length(team),0) not between 1 and 80
-   or (npm<>'' and npm !~ '^[A-Za-z0-9.-]{4,25}$') or length(study)>100
+   or jsonb_typeof(entry->'npm') is distinct from 'string'
+   or jsonb_typeof(entry->'study') is distinct from 'string'
+   or npm !~ '^[A-Za-z0-9.-]{4,25}$' or length(study) not between 1 and 100 or study !~ '[^[:space:]]'
    or (full_name||position_name||team||study) ~ '[<>[:cntrl:]]'
    or photo is null or length(photo) not between 300 and 410000
    or left(photo,23)<>'data:image/jpeg;base64,' then return 'invalid'; end if;
