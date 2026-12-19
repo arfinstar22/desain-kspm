@@ -3,28 +3,15 @@
 const CLOUD={url:'https://pxbbmndhvefxadlvpfnp.supabase.co',key:'sb_publishable_xbi1u0lrpq8tGUEFv3IOFA_o4_T3njB'};
 let session=null;
 const cache=new Map();
-const localDB=new Promise((resolve,reject)=>{
-  const req=indexedDB.open('kspm-creative-studio',1);
-  req.onupgradeneeded=()=>req.result.createObjectStore('records',{keyPath:'id'});
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error);
-});
-async function local(method,value){
-  const db=await localDB;
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction('records',method==='getAll'?'readonly':'readwrite');
-    const store=tx.objectStore('records');
-    const req=method==='getAll'?store.getAll():store[method](value);
-    tx.oncomplete=()=>resolve(req.result);
-    tx.onabort=()=>reject(tx.error);
-  });
-}
+const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[x]));
+const reader=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
+const dateText=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
 async function api(path,method='GET',body,token=session?.token){
   if(!CLOUD.url||!CLOUD.key)throw Error('Koneksi organisasi belum diaktifkan.');
   const headers={apikey:CLOUD.key};
   if(token)headers.Authorization='Bearer '+token;
   if(['POST','PATCH','PUT'].includes(method))headers['Content-Type']=body instanceof Blob?body.type:'application/json';
-  const r=await fetch(CLOUD.url+path,{method,headers,body:body instanceof Blob?body:JSON.stringify(body)});
+  const r=await fetch(CLOUD.url+path,{method,headers,cache:'no-store',signal:AbortSignal.timeout(25000),body:body instanceof Blob?body:JSON.stringify(body)});
   if(!r.ok&&r.status===429)throw Error('Batas permintaan tercapai. Tunggu sebelum mencoba lagi.');
   if(!r.ok&&path.startsWith('/auth/v1/otp'))throw Error('Tautan gagal dikirim. Gunakan email yang terdaftar atau hubungi admin.');
   if(!r.ok&&path.startsWith('/auth/v1/token'))throw Error('Email atau kata sandi belum cocok. Gunakan tautan masuk untuk aktivasi pertama.');
@@ -40,8 +27,8 @@ async function signin(email,password){
 async function openTeam(user){
   const [profile]=await api(rest+'studio_roles?select=role&user_id=eq.'+user.user.id,'GET',undefined,user.access_token);
   if(!profile)throw Error('Akun belum terdaftar sebagai pengurus.');
-  const rows=await api(rest+'studio_items?select=*','GET',undefined,user.access_token);
-  const auth={role:profile.role,token:user.access_token,email:user.user.email};
+  const rows=isAdmin(profile)?await api(rest+'studio_items?select=*','GET',undefined,user.access_token):[];
+  const auth={id:user.user.id,until:1000*(user.expires_at||JSON.parse(atob(user.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).exp),role:profile.role,token:user.access_token,email:user.user.email};
   try{
     const next=[];
     for(const row of rows){
@@ -51,10 +38,35 @@ async function openTeam(user){
       }
       next.push(item);
     }
-    session=auth;cache.clear();for(const x of next)cache.set(x.id,x);
+    if(!(auth.until>Date.now()))throw Error('Sesi kedaluwarsa.');
+    session=auth;clearTimeout(expiry);
+    expiry=setTimeout(lock,auth.until-Date.now());
+    cache.clear();for(const x of next)cache.set(x.id,x);
   }catch(e){session=null;throw e}
 }
-const canEdit=()=>!session||['admin','owner'].includes(session.role);
+let expiry;
+const isAdmin=account=>['admin','owner'].includes(account?.role);
+const canEdit=()=>isAdmin(session)&&session.until>Date.now();
+function clearSession(){
+ clearTimeout(expiry);session=null;cache.clear();
+}
+function lock(){
+ clearSession();
+ history.replaceState(null,'',location.pathname+'#settings');
+ location.reload();
+}
+async function checkAdmin(){
+ const current=session;
+ if(!canEdit())return false;
+ try{
+  const [profile]=await api(rest+'studio_roles?select=role&user_id=eq.'+current.id);
+  if(current!==session)return false;
+  if(isAdmin(profile)&&canEdit())return true;
+ }catch{}
+ if(current===session)lock();
+ return false;
+}
+
 async function cleanFiles(paths={},keep={}){
   for(const path of Object.values(paths)){
     if(!/^[0-9a-f-]{36}\.webp$/.test(path)||Object.values(keep).includes(path))continue;
@@ -64,7 +76,7 @@ async function cleanFiles(paths={},keep={}){
 async function put(item){
   if(!canEdit())throw Error('Hanya admin yang boleh mengubah data tim.');
   item={...item,id:item.id||crypto.randomUUID(),updated:Date.now()};
-  if(session){
+  {
     const previous=cache.get(item.id);
     const payload={...item,paths:{}};
     const uploaded={};
@@ -83,27 +95,21 @@ async function put(item){
     await api(rest+'rpc/studio_save','POST',{item_id:item.id,item_kind:item.type,item_payload:payload});
     item.paths=payload.paths;
     await cleanFiles(previous?.paths,item.paths);
-  }else await local('put',item);
+  }
   cache.set(item.id,item);
   return item;
 }
 async function drop(id){
   if(!canEdit())throw Error('Tidak ada izin.');
-  if(session){await api(rest+'studio_items?id=eq.'+id,'DELETE');await cleanFiles(cache.get(id)?.paths)}
-  else await local('delete',id);
+  await api(rest+'studio_items?id=eq.'+id,'DELETE');await cleanFiles(cache.get(id)?.paths);
   cache.delete(id);
 }
 const records=type=>[...cache.values()].filter(x=>x.type===type).sort((a,b)=>b.updated-a.updated);
-async function loadLocal(){
-  session=null;cache.clear();
-  for(const row of await local('getAll'))cache.set(row.id,row);
-}
-
 // Supabase redirects the email link back to the static site. Consume the fragment once.
 async function startWorkspace(){
   const hash=new URLSearchParams(location.hash.slice(1));
   if(!hash.has('access_token')&&!hash.has('error')&&!hash.has('error_code')){
-    await loadLocal();return;
+    return;
   }
   history.replaceState(null,'',location.pathname+'#settings');
   try{
@@ -113,5 +119,5 @@ async function startWorkspace(){
     if(!user.email_confirmed_at)throw Error('Email belum terverifikasi.');
     await openTeam({access_token:token,user});
     tell('Berhasil masuk. Anda dapat membuat kata sandi untuk login berikutnya.');
-  }catch(err){await loadLocal();throw err}
+  }catch(err){clearSession();throw err}
 }

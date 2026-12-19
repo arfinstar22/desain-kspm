@@ -32,7 +32,7 @@ grant select on public.studio_issued to authenticated;
 grant insert(number,recipient,participation,event,held_on),update(revoked) on public.studio_issued to authenticated;
 create policy own_role on public.studio_roles for select to authenticated using(user_id=(select auth.uid()));
 create policy read_items on public.studio_items for select to authenticated using(
- exists(select 1 from public.studio_roles where role in ('owner','admin') or kind in ('events','templates','assets')));
+ exists(select 1 from public.studio_roles where role in ('owner','admin')));
 create policy create_items on public.studio_items for insert to authenticated with check(exists(select 1 from public.studio_roles where role in ('admin','owner')));
 create policy modify_items on public.studio_items for update to authenticated using(exists(select 1 from public.studio_roles where role in ('admin','owner')))
  with check(exists(select 1 from public.studio_roles where role in ('admin','owner')));
@@ -43,8 +43,7 @@ create policy issue on public.studio_issued for all to authenticated
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('studio-private','studio-private',false,5242880,array['image/webp']);
 create policy studio_read on storage.objects for select to authenticated using(
- bucket_id='studio-private' and (exists(select 1 from public.studio_roles where role in ('admin','owner')) or exists(select 1 from public.studio_items i
- where storage.objects.name in (i.payload#>>'{paths,photo}',i.payload#>>'{paths,src}',i.payload#>>'{paths,extra}',i.payload#>>'{paths,bg}'))));
+ bucket_id='studio-private' and exists(select 1 from public.studio_roles where role in ('admin','owner')));
 create policy studio_write on storage.objects for insert to authenticated with check(
  bucket_id='studio-private' and exists(select 1 from public.studio_roles where role in ('admin','owner')));
 create policy studio_admin_remove on storage.objects for delete to authenticated using(
@@ -60,7 +59,7 @@ create function studio_private.lookup_certificate(code uuid) returns table(numbe
 language sql stable security definer set search_path='' as $$
  select c.number,c.recipient,c.participation,c.event,c.held_on,c.revoked from public.studio_issued c where c.token=code;
 $$;
--- The only public read is an exact match against a random certificate token.
+-- Certificate reads require an exact match against a random token.
 grant usage on schema studio_private to anon,authenticated;
 revoke execute on function studio_private.lookup_certificate(uuid) from public,anon,authenticated;
 grant execute on function studio_private.lookup_certificate(uuid) to anon,authenticated;
@@ -92,4 +91,21 @@ $$;
 revoke execute on function studio_private.authorize_email() from public,anon,authenticated;
 create trigger studio_approved_accounts after insert or update of email,email_confirmed_at on auth.users
 for each row execute function studio_private.authorize_email();
+-- Only this projection may be listed without a studio role. No IDs or raw payloads.
+create function studio_private.directory_2026() returns table(name text,job text,division text)
+language sql stable security definer set search_path='' as $$
+ select btrim(i.payload->>'name'), btrim(i.payload->>'job'), btrim(i.payload->>'division')
+ from public.studio_items i
+ where i.kind='members' and i.payload->>'period'='2026' and i.payload->'published'='true'::jsonb
+ and jsonb_typeof(i.payload->'name')='string' and btrim(i.payload->>'name')<>''
+ and coalesce(jsonb_typeof(i.payload->'job'),'string')='string'
+ and coalesce(jsonb_typeof(i.payload->'division'),'string')='string'
+ order by 1,2,3;
+$$;
+create function public.studio_directory() returns table(name text,job text,division text)
+language sql stable security invoker set search_path='' as $$
+ select * from studio_private.directory_2026();
+$$;
+revoke execute on function studio_private.directory_2026(), public.studio_directory() from public,anon,authenticated;
+grant execute on function studio_private.directory_2026(), public.studio_directory() to anon,authenticated;
 commit;

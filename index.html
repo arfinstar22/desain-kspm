@@ -6,26 +6,25 @@
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; object-src 'none'; base-uri 'none'">
-<title>KSPM Creative Studio · GI UNIDAYAN</title>
+<title>KSPM GI UNIDAYAN · Kepengurusan 2026</title>
 <link rel="icon" href="assets/kspm.png">
 <link rel="stylesheet" href="studio.css?v=gallery1">
-<script defer src="vendor/qr.js"></script>
-<script defer src="card.js"></script>
-<script defer src="files.js"></script>
-<script defer src="design.js?v=gallery1"></script>
-<script defer src="layout.js?v=1"></script>
-<script defer src="cloud.js"></script>
-<script defer src="studio.js?v=gallery1"></script>
+<link rel="stylesheet" href="portal.css?v=26a">
+<script defer src="cloud.js?v=26a"></script>
+<script defer src="portal.js?v=26a"></script>
+<script defer src="studio.js?v=26a"></script>
 </head>
-<body>
+<body class="portal">
+<div id="mast"></div>
 <aside id="sidebar">
 <a class="brand" href="#home"><img alt="" src="assets/kspm.png"><div>KSPM <strong>Creative Studio</strong></div></a>
 <nav id="nav"></nav>
 <div class="foot"><a href="#settings" id="user"></a></div>
 </aside>
 <button id="shade" aria-label="Tutup menu"></button>
-<div class="shell"><header><button class="icon" id="menu" aria-label="Buka menu"></button><b id="pageTitle"></b><div class="spacer"></div><button id="switchTheme" class="icon" aria-label="Ubah tema"></button><button id="create" class="primary"></button></header>
+<div class="shell"><header><button class="icon" id="menu" aria-label="Buka menu"></button><b id="pageTitle"></b><div class="spacer"></div><button id="switchTheme" class="icon" aria-label="Ubah tema"></button><button id="create" hidden class="primary"></button></header>
 <main id="main"></main></div>
+<footer id="base"></footer>
 <dialog id="dialog"></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Aktifkan JavaScript untuk membuka studio.</noscript>

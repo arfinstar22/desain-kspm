@@ -1,8 +1,16 @@
 # KSPM Creative Studio · GI UNIDAYAN
 
-[Buka studio](https://arfinstar22.github.io/desain-kspm/) · [Editor ID Card](https://arfinstar22.github.io/desain-kspm/id-card.html)
+[Portal KSPM](https://arfinstar22.github.io/desain-kspm/) · [Masuk ke studio](https://arfinstar22.github.io/desain-kspm/#settings)
 
 Aplikasi statis untuk satu kepengurusan aktif. GitHub Pages menggunakan cabang `main` dan folder `/ (root)`. Semua aset bawaan dan skrip disertakan di repositori. Tidak ada proses build.
+
+## Portal 2026
+
+Pengunjung dan anggota dapat membuka [Struktur](https://arfinstar22.github.io/desain-kspm/#structure), [Daftar anggota](https://arfinstar22.github.io/desain-kspm/#directory) dan verifikasi QR tanpa login. Daftar dapat dicari berdasarkan nama, jabatan, atau divisi.
+
+Untuk menerbitkan profil, masuk sebagai admin atau pemilik. Pilih **Pengurus → Tambah** atau **Impor Excel**. Centang **Tampilkan di portal publik 2026** hanya untuk data yang boleh dibagikan. Saat impor, pilihan berlaku untuk seluruh berkas. Untuk menarik profil, buka **Edit**, hapus centang dan simpan. Profil baru bersifat privat secara bawaan.
+
+Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan dan divisi lewat `studio_directory()`. Foto, prodi, NPM, dan isi dokumen studio tetap privat.
 
 ## Galeri
 
@@ -27,9 +35,9 @@ Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinst
 
 ## Penyimpanan
 
-Ruang lokal memakai IndexedDB per browser dan alamat situs. Menghapus data situs akan menghapus data lokal. Unduh hasil dan simpan berkas sumber secara terpisah. Editor kartu menerima data pengurus satu kali melalui sessionStorage di tab yang sama. Tidak ada impor otomatis dari Drive atau sinkronisasi otomatis data lokal ke tim.
+Data studio disimpan di Supabase. Sesi hanya disimpan di memori halaman. Masuk lagi setelah memuat ulang atau saat sesi berakhir. Simpan pekerjaan secara berkala. Editor kartu satuan dibuka di dalam studio sehingga tidak perlu memindahkan token atau foto ke penyimpanan browser. Mode lokal lama dinonaktifkan. Isi IndexedDB lama tidak dihapus atau dipublikasikan.
 
-Ruang tim memerlukan konfigurasi Supabase. Data tim terpisah dari ruang lokal. Sesi hanya disimpan di memori halaman. Masuk lagi setelah memuat ulang atau kembali dari editor kartu. Saat masuk, aplikasi mengambil salinan data yang dapat diakses akun. Masuk ulang untuk melihat perubahan pengurus lain. Hindari menyunting draf yang sama bersamaan.
+Kode dan aset bawaan GitHub Pages bersifat publik. Hanya admin dan pemilik dapat membuka editor melalui situs. Supabase memeriksa hak akses untuk setiap operasi pada tabel dan berkas privat. Jangan menaruh data pribadi atau kunci rahasia di repositori.
 
 ## Masuk ruang tim
 
@@ -60,7 +68,7 @@ delete from public.studio_roles where user_id in
 commit;
 ```
 
-Akun `member` dapat membaca kegiatan, template dan aset bersama. Akses `admin` dan `owner` mencakup penyuntingan, daftar anggota, draf tim, penerbitan dan pencabutan sertifikat. Pengelolaan akses dilakukan dari dashboard Supabase.
+Akun `member` hanya melihat portal dan dapat mengelola kata sandi sendiri. Akses `admin` dan `owner` mencakup penyuntingan, daftar anggota, draf tim, penerbitan dan pencabutan sertifikat. Pengelolaan akses dilakukan dari dashboard Supabase.
 
 ### Penerbitan dengan QR
 

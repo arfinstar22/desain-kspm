@@ -202,8 +202,9 @@ $('expand').onclick = () => {
 };
 $('collapse').onclick = () => $('zoomView').close();
 $('zoomView').onclose = () => $('largeCard').removeAttribute('src');
-$('print').onclick = () => { paint(); window.print(); };
-$('save').onclick = () => {
+$('print').onclick = async () => { if(!await parent.checkAdmin())return; paint(); window.print(); };
+$('save').onclick = async () => {
+  if(!await parent.checkAdmin())return;
   paint();
   const stem = $('person').value.trim().replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
   canvas.toBlob(blob => {
@@ -228,10 +229,8 @@ $('backup').onclick = () => $('expand').click();
 start();
 
 // Optional one-time handoff from the current member list.
-const prefill=sessionStorage.getItem('id-prefill');
-if(prefill){
-  sessionStorage.removeItem('id-prefill');
-  const member=JSON.parse(prefill);
+const member=parent.takeMember(window);
+if(member){
   $('person').value=member.name||'';
   $('role').value=member.job||'';
   if(member.photo?.startsWith('data:image/webp;base64,')){

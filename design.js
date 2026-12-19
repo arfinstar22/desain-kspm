@@ -1,6 +1,4 @@
 'use strict';
-const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[x]));
-const reader=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
 const imgOf=async src=>{const i=new Image();i.src=src;await i.decode();return i};
 const brands=['unidayan','kspm','idx','phintraco'];
 const brandNames=['UNIDAYAN','KSPM','IDX','Phintraco'];
@@ -22,9 +20,7 @@ function dims(d){
  if(d.format==='custom')return [Math.max(10,Math.min(500,Number(d.width)||200))*10,Math.max(10,Math.min(500,Number(d.height)||100))*10];
  return ({'2:1':[2000,1000],'3:1':[3000,1000],'8:3':[4000,1500],'4:5':[108,135],'9:16':[108,192],'1:1':[108,108],'16:9':[192,108]})[d.format];
 }
-const dateText=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}):'';
 const serial=(d,i=0)=>d.prefix+String((Number(d.start)||1)+i).padStart(3,'0');
-
 function qrArt(url,x,y,size){
   if(!url)return '';
   if(!/^https?:\/\//i.test(url)||url.length>550)throw Error('Gunakan tautan http atau https, maksimal 550 karakter.');
