@@ -51,8 +51,9 @@ async function previews(root){
  await assetsReady;
  for(const c of root.querySelectorAll('[data-preview]')){
   let d=defaults(c.dataset.preview);
-  if(d.kind==='banner')d.palette='emerald';
-  if(d.kind==='social')Object.assign(d,{title:'Kelas Investasi',theme:'Kenali pasar modal',place:'Daftar sekarang'});
+  if(d.kind==='banner')Object.assign(d,{style:2,palette:'emerald'});
+  if(d.kind==='social')Object.assign(d,{style:1,palette:'ruby'});
+  if(d.kind==='cert')Object.assign(d,{name:'Nama Penerima',verify:verifyUrl('demo')});
   await draw(c,d,600);
  }
 }
@@ -128,38 +129,72 @@ function library(type){
 function chooseRecord(k,l,type){
  return pick(k,l,[['','Pilih '+l.toLowerCase()],...records(type).map(x=>[x.id,x.name||x.title])],'')
 }
-function templates(){
- main.innerHTML=head('Template bawaan')+tiles()+head('Template tersimpan')+projects(records('templates'));
- previews(main)
+function optionsFor(kind,selected=null){
+ const small=selected!==null;
+ return '<div class="choices '+(small?'compact':'')+' '+kind+'">'+layouts[kind].map((t,i)=>{
+  const tag=small?'button':'a',attrs=small?'type="button" data-style="'+i+'" aria-pressed="'+(i===selected)+'"':'href="#edit/'+kind+'/style-'+i+'"';
+  return '<'+tag+' '+attrs+' class="choice"><div class="sample"><canvas data-style-preview="'+i+'" data-kind="'+kind+'"></canvas></div><span>'+t+(small?'':icon('arrow'))+'</span></'+tag+'>';
+ }).join('')+'</div>';
+}
+async function showOptions(){
+ for(const c of main.querySelectorAll('[data-style-preview]')){
+  if(!c.isConnected)return;
+  const kind=c.dataset.kind,i=+c.dataset.stylePreview;
+  const d={...defaults(kind),style:i,palette:styles[i]};
+  if(kind==='cert')Object.assign(d,{name:'Nadira Putri Utami',date:'2026-11-19',number:'CONTOH-001',verify:verifyUrl('demo')});
+  if(kind==='banner')d.date='2026-11-19';
+  await draw(c,d,main.querySelector('.editor')?370:850);
+ }
+}
+function templates(selected){
+ const kinds=Object.keys(layouts);
+ const filter=kinds.includes(selected)?selected:'all';
+ const filters=[['all','Semua'],...kinds.map(k=>[k,titles[k]])];
+ main.innerHTML='<div class="line"><h2>Pilih template</h2><a class="link" href="id-card.html">ID Card '+icon('arrow')+'</a></div>'+
+ '<div class="filters">'+filters.map(([k,t])=>'<a class="btn '+(k===filter?'active':'')+'" href="#templates/'+k+'">'+t+'</a>').join('')+'</div>'+
+ kinds.filter(k=>filter==='all'||filter===k).map(k=>head(titles[k])+optionsFor(k)).join('')+
+ head('Template tersimpan')+(records('templates').some(d=>filter==='all'||d.kind===filter)?projects(records('templates').filter(d=>filter==='all'||d.kind===filter)):empty('templates','Belum ada template tersimpan','Pilih desain di atas, sesuaikan isinya, lalu pilih Simpan template.'));
+ showOptions();
 }
 function editor(kind,ref){
  let source=cache.get(ref),d=defaults(kind);
  if(source?.type==='events')for(const [k] of fields.events)d[k]=source[k]||'';
  else if(source?.kind===kind)d={...source,brand:[...source.brand]};
+ if(/^style-[012]$/.test(ref)){d.style=Number(ref.slice(-1));d.palette=styles[d.style]}
+ if(![0,1,2].includes(d.style))d.style=0;
+ delete d.verify;delete d.number;
  const cert=kind==='cert',banner=kind==='banner';
  const f=(k,l,t,attrs)=>field(k,l,d[k],t,attrs);
- const form='<div class="panel" id="edit"><h3>Isi desain</h3>'+
+ const form='<div class="panel" id="edit"><h3>Pilih template</h3>'+optionsFor(kind,d.style)+'<h3>Isi desain</h3>'+
  (records('events').length?chooseRecord('eventPick','Kegiatan','events'):'')+
  (cert?f('name','Nama penerima')+f('job','Peran'):'')+f('title',cert||banner?'Nama acara':'Judul')+f('theme','Tema atau subjudul')+
  '<div class="pair">'+f('date','Tanggal','date')+f('place','Lokasi')+'</div>'+
  (cert?'<details><summary>Nomor & penandatangan</summary><div class="pair">'+f('prefix','Awalan nomor')+f('start','Nomor awal','number','min="1"')+'</div>'+f('left','Jabatan kiri')+f('sign1','Nama kiri')+f('right','Jabatan kanan')+f('sign2','Nama kanan')+'</details>':
  f('speaker','Pemateri atau keterangan')+f('qr','Tautan QR pendaftaran','url')+pick('format','Ukuran',banner?[['2:1','2 × 1 m'],['3:1','3 × 1 m'],['8:3','4 × 1,5 m'],['custom','Ukuran sendiri']]:[['4:5','Feed 4:5'],['9:16','Story 9:16'],['1:1','Persegi'],['16:9','Layar 16:9']],d.format)+
- (banner?'<div class="pair" id="custom">'+field('width','Lebar (cm)',d.width||200,'number','min="10" max="500"')+field('height','Tinggi (cm)',d.height||100,'number','min="10" max="500"')+'</div>':upload('photoFile','Foto pemateri')+button('clearPhoto','Hapus foto','link')))+
- pick('palette','Tema warna',[['ruby','Merah KSPM'],['blue','Biru'],['emerald','Hijau'],['night','Ungu']],d.palette)+
+ (banner?'<div class="pair" id="custom">'+field('width','Lebar (cm)',d.width||200,'number','min="10" max="500"')+field('height','Tinggi (cm)',d.height||100,'number','min="10" max="500"')+'</div>':'')+upload('photoFile','Foto pemateri')+button('clearPhoto','Hapus foto','link'))+
+ pick('palette','Tema warna',[['ruby','Merah KSPM'],['blue','Biru nila'],['emerald','Hijau zamrud'],['night','Ungu']],d.palette)+
  '<details><summary>Logo & latar</summary>'+brands.map((k,i)=>'<label><input type="checkbox" value="'+k+'" '+(d.brand.includes(k)?'checked':'')+'> '+brandNames[i]+'</label>').join('')+
  chooseRecord('extraLogo','Logo tambahan','assets')+upload('bgFile','Gambar latar sendiri')+button('resetBg','Kembali ke latar bawaan','link')+'</details>'+
  '<details><summary>Atur posisi '+(cert?'nama':'judul')+'</summary>'+f('dx','Horizontal','range','min="-350" max="350"')+f('dy','Vertikal','range','min="-400" max="400"')+f('scale','Ukuran teks','range','min="50" max="140"')+button('resetPos','Atur ulang','link')+'</details>'+
  '<div class="row">'+button('saveDraft','Simpan draf')+button('saveTemplate','Simpan template')+'</div></div>';
- main.innerHTML=head(titles[kind],cert?button('many','Sertifikat massal','primary'):'')+'<div class="editor"><section class="stage"><small id="info"></small><canvas id="drawing"></canvas><div class="row">'+button('raster',icon('download')+'PNG','primary')+button('vector','SVG')+button('paper','PDF')+'</div><p id="problem" class="warn"></p>'+(cert&&session&&canEdit()?button('issue','Terbitkan dengan QR resmi'):'')+'</section>'+form+'</div>';
+ main.innerHTML=head(titles[kind],cert?button('many','Sertifikat massal','primary'):'')+'<div class="editor"><section class="stage"><small id="info"></small><canvas id="drawing"></canvas><div class="row">'+button('raster',icon('download')+'PNG','primary')+button('vector','SVG')+button('paper','PDF')+'</div><p id="problem" class="warn"></p>'+(cert?'<div class="issuebox">'+(session&&canEdit()?button('issue','Terbitkan dengan QR','primary')+'<small>Ekspor biasa menghasilkan draf tanpa QR.</small>':'<small>QR resmi tersedia untuk pemilik dan admin. Ekspor biasa menghasilkan draf.</small>'+(!session?link('settings','Masuk tim'):'') )+sampleLink+'</div>':'')+'</section>'+form+'</div>';
  const formEl=$('edit'),cv=$('drawing');
+ showOptions();
+ const layoutButtons=formEl.querySelectorAll('[data-style]');
+ for(const btn of layoutButtons)btn.onclick=()=>{
+   d.style=Number(btn.dataset.style);d.palette=styles[d.style];$('palette').value=d.palette;
+   for(const b of layoutButtons)b.setAttribute('aria-pressed',String(btn===b));
+   for(const k of ['dx','dy','scale'])$(k).value=d[k]=k==='scale'?100:0;
+   refresh()
+ };
  let version=0;
  async function refresh(){
   const v=++version;
   if(banner)$('custom').hidden=d.format!=='custom';
   if($('clearPhoto'))$('clearPhoto').hidden=!d.photo;
-  $('info').textContent=cert?'A4 lanskap':banner?dims(d).map(x=>x/10).join(' × ')+' cm':d.format;
+  $('info').textContent=cert?'A4 lanskap · QR contoh':banner?dims(d).map(x=>x/10).join(' × ')+' cm':d.format;
   try{
-    await assetsReady;let tmp=document.createElement('canvas');await draw(tmp,d,1400);
+    await assetsReady;let tmp=document.createElement('canvas');await draw(tmp,cert?{...d,verify:verifyUrl('demo')}:d,1400);
     if(v!==version||!cv.isConnected)return;
     cv.width=tmp.width;cv.height=tmp.height;cv.getContext('2d').drawImage(tmp,0,0);$('problem').textContent='';
   }catch(e){if(cv.isConnected)$('problem').textContent=e.message}
@@ -193,7 +228,7 @@ function editor(kind,ref){
  on('saveDraft',()=>save('projects'));on('saveTemplate',()=>save('templates'));
  on('many',()=>batch('cert',d));on('issue',()=>issue(d));
  for(const [id,ext] of [['raster','png'],['paper','pdf'],['vector','svg']])on(id,async()=>{
-  const x={...d};let blob;
+  await Promise.all([assetsReady,typeReady]);const x={...d};let blob;
   if(ext==='svg')blob=new Blob([artwork(x)],{type:'image/svg+xml'});
   else{
     let out=document.createElement('canvas');
@@ -213,6 +248,7 @@ function batch(mode,d){
  button('sample','Unduh contoh CSV','link')+
  field('sheet','Daftar Excel / CSV','', 'file','accept=".xlsx,.csv"')+
  (cert?'':field('photos','Pilih beberapa foto','', 'file','accept="image/png,image/jpeg,image/webp" multiple'))+
+ (cert?(session&&canEdit()?'<label><input id="official" type="checkbox"> Terbitkan dengan QR unik per peserta</label>':'<small>Ekspor draf tanpa QR. Masuk sebagai admin untuk menerbitkan sertifikat.</small>'):'')+
  '<p id="summary"></p><div id="review"></div><div class="row" id="out"></div>');
  let rows=importing?[]:ready.map(x=>({...x})),photos=new Map(),busy=false;
  on('sample',()=>download(new Blob(['\ufeff'+(cert?'Nama,Peran\nNama Satu,Peserta\nNama Dua,Panitia':'Nama,Jabatan,Divisi,NPM,Prodi,Foto\nNama Satu,Ketua,Kominfo,,,satu.png\nNama Dua,Anggota,Kominfo,,,dua.png')],{type:'text/csv'}),'contoh.csv'));
@@ -236,12 +272,21 @@ function batch(mode,d){
  $('sheet').onchange=async e=>{rows=[];review();if(e.target.files[0]){rows=await people(e.target.files[0]);review()}};
  if($('photos'))$('photos').onchange=e=>{photos=new Map([...e.target.files].map(f=>[norm(f.name),f]));review()};
  async function run(combined){
-   if(busy)return;busy=true;
+   if(busy)return;
+   const official=cert&&$('official')?.checked;
+   const designs=cert?rows.map((p,i)=>({...d,job:p.job||d.job,name:p.name,number:serial(d,i)})):[];
+   if(official){
+    try{designs.forEach(certificateRow)}catch(e){return fail(e)}
+    if(!confirm('Terbitkan '+rows.length+' sertifikat untuk '+d.title+'? Nama, peran, nomor, kegiatan, dan tanggal akan terlihat oleh pemegang QR. Pastikan daftar dan persetujuan penerima sudah diperiksa.'))return;
+   }
+   busy=true;
    const ui=$('summary'),out=$('out'),nodes=dlg.querySelectorAll('button,input');
    nodes.forEach(x=>x.disabled=true);
    let progress=0;
    try{
     let pages=[],entries=[],paper;
+    if(official)ui.textContent='Mendaftarkan sertifikat…';
+    const codes=official?await register(designs):[];
     for(let i=0;i<rows.length;i++){
       if(!dlg.open||!out.isConnected)return;
       ui.textContent='Memproses '+(i+1)+' dari '+rows.length+'…';
@@ -252,7 +297,7 @@ function batch(mode,d){
       }
       if(cert){
         const c=document.createElement('canvas');
-        await draw(c,{...d,job:p.job||d.job,name:p.name,number:serial(d,i)},2480);
+        await draw(c,{...designs[i],verify:codes[i]},2480);
         const jpg=await jpeg(c);
         if(combined)pages.push(jpg);else entries.push([idx+'-'+safeName(p.name)+'.pdf',pdf([jpg],297,210)]);
         c.width=0;
@@ -274,42 +319,92 @@ function batch(mode,d){
     const blob=combined?pdf(pages,...(cert?[297,210]:[210,297])):await zip(entries);
     ui.textContent='Selesai. '+rows.length+' desain siap diunduh.';
     const save=()=>download(blob,(cert?'Sertifikat':'ID-Card')+'-KSPM.'+(combined?'pdf':'zip'));
-    out.innerHTML=button('again','Unduh hasil','primary');on('again',save);save()
+    out.innerHTML=button('again','Unduh hasil','primary')+button('another','Pilih format lain');
+    on('another',review);on('again',save);save()
    }catch(e){ui.textContent=(progress?progress+' data tersimpan. ':'')+e.message}
    finally{nodes.forEach(x=>x.disabled=false);busy=false}
  }
  review()
 }
 
-async function issue(d){
+const sampleLink='<a class="link" target="_blank" rel="noopener" href="#check/demo">Contoh hasil pindai '+icon('arrow')+'</a>';
+const codePattern=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+function certificateRow(x){
+ const recipient=x.name.trim(),participation=x.job.trim(),event=x.title.trim();
+ const number=x.number||serial(x);
+ if(!Number.isSafeInteger(+x.start)||+x.start<1||!Number.isSafeInteger(+x.start+300))throw Error('Gunakan nomor awal bulat mulai dari 1.');
+ if(!x.date||!event||!recipient||recipient.toLowerCase()==='nama penerima'||!participation)throw Error('Lengkapi nama penerima, peran, nama acara, dan tanggal kegiatan.');
+ return {recipient,participation,number,held_on:x.date,event};
+}
+// One database transaction per list. Re-downloads must match every registered field.
+async function register(list){
+ if(!session||!canEdit())throw Error('Masuk sebagai admin atau pemilik.');
+ const payload=list.map(certificateRow);
+ const check=document.createElement('canvas');
+ await draw(check,{...list[0],verify:verifyUrl(crypto.randomUUID())},1200);
+ if(!dlg.open)throw Error('Penerbitan dibatalkan.');
+ const res=await fetch(CLOUD.url+rest+'studio_issued',{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(payload)});
+ let registered=[];
+ if(res.ok)registered=await res.json();
+ else if(res.status===409){
+  for(let i=0;i<payload.length;i+=10){
+   const numbers=payload.slice(i,i+10).map(p=>JSON.stringify(p.number)).join(',');
+   registered.push(...await api(rest+'studio_issued?number=in.('+encodeURIComponent(numbers)+')'));
+  }
+ }else throw Error('Penerbitan gagal. Periksa koneksi dan izin akun, lalu masuk kembali.');
+ const byNumber=new Map(registered.map(row=>[row.number,row]));
+ return payload.map(p=>{
+  const r=byNumber.get(p.number);
+  if(!r||!codePattern.test(r.token)||r.revoked||Object.keys(p).some(k=>p[k]!==r[k]))throw Error('Nomor sudah digunakan atau dicabut. Periksa riwayat dan ubah nomor awal. Tidak ada sertifikat baru yang diterbitkan.');
+  return verifyUrl(r.token);
+ });
+}
+function issue(d){
  if(!session||!canEdit())return;
- if(!d.date||!d.title.trim()||!d.name.trim()||d.name==='Nama Penerima'||!d.job.trim())return tell('Isi nama, peran, judul, dan tanggal.');
- modal('Terbitkan sertifikat?', '<p>'+esc(d.name)+' · '+esc(serial(d))+'</p><p>Nama, peran, kegiatan, dan tanggal dapat dilihat oleh pemegang QR.</p>'+button('confirmIssue','Terbitkan','primary'));
+ let p;
+ try{p=certificateRow(d)}catch(err){return fail(err)}
+ modal('Terbitkan dengan QR?', '<p><b>'+esc(p.recipient)+'</b> · '+esc(p.participation)+'</p><p>'+esc(p.event)+' · '+dateText(p.held_on)+'</p><p>Nomor '+esc(p.number)+'</p><p>Pemegang QR dapat melihat data di atas. Pastikan data benar dan penerima setuju.</p>'+button('confirmIssue','Terbitkan & unduh PDF','primary'));
  on('confirmIssue',async()=>{
-   $('confirmIssue').disabled=true;
-   const token=crypto.randomUUID();
-   const x={...d,verify:location.href.split('#')[0]+'#check/'+token};
-   const c=document.createElement('canvas');await draw(c,x,3508);
-   const res=await fetch(CLOUD.url+rest+'studio_issued',{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify({recipient:x.name,participation:x.job,number:serial(x),held_on:x.date,event:x.title})});
-   if(!res.ok){$('confirmIssue').disabled=false;return tell('Periksa akses dan pastikan nomor belum dipakai.')}
-   const [row]=await res.json();
-   x.verify=location.href.split('#')[0]+'#check/'+row.token;
-   await draw(c,x,3508);const final=pdf([await jpeg(c)],297,210);
-   modal('Sertifikat diterbitkan','<p>'+esc(row.number)+'</p>'+button('getIssued','Unduh PDF','primary'));
-   on('getIssued',()=>download(final,safeName(x.name)+'.pdf'));$('getIssued').click();
+   const btn=$('confirmIssue');btn.disabled=true;
+   try{
+    const [verify]=await register([d]);
+    const c=document.createElement('canvas');
+    await draw(c,{...d,verify},3508);
+    const final=pdf([await jpeg(c)],297,210);
+    if(!btn.isConnected||!dlg.open)return;
+    modal('Sertifikat terdaftar','<p>'+esc(p.number)+'</p><div class="row">'+button('getIssued','Unduh PDF','primary')+button('getPng','Unduh PNG')+'<a class="link" target="_blank" rel="noopener" href="'+verify+'">Cek detail '+icon('arrow')+'</a></div>');
+    on('getIssued',()=>download(final,safeName(d.name)+'.pdf'));
+    on('getPng',async()=>download(await png(c),safeName(d.name)+'.png'));
+    $('getIssued').click();
+   }catch(e){fail(e)}finally{btn.disabled=false}
  })
 }
+function certificateDetails(row,demo=false){
+ if(!row)return '<section class="notFound"><h3>Kode tidak ditemukan</h3><p>Periksa tautan atau hubungi penerbit sebelum menggunakan sertifikat ini.</p></section>';
+ const info=[['Nomor sertifikat',row.number],['Peran',row.participation],['Kegiatan',row.event],['Tanggal kegiatan',dateText(row.held_on)],['Penerbit','KSPM Galeri Investasi UNIDAYAN']];
+ const state=demo?'Contoh • Tidak berlaku':row.revoked?'Sertifikat dicabut':'Sertifikat terdaftar';
+ return '<article class="record"><header class="issuer"><img src="assets/kspm.png" alt=""><div><b>KSPM GI UNIDAYAN</b><small>Universitas Dayanu Ikhsanuddin</small></div></header>'+
+ '<div class="summary"><span class="stamp '+(demo?'example':row.revoked?'revoked':'')+'">'+(demo?'':icon(row.revoked?'close':'check'))+state+'</span><small>Nama penerima</small><h2>'+esc(row.recipient)+'</h2></div><dl>'+
+ info.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+
+ '</dl><p>'+(demo?'Simulasi halaman yang terbuka saat QR dipindai. Data ini fiktif.':row.revoked?'Penerbit sudah mencabut sertifikat ini.':'Cocokkan nama, nomor, dan kegiatan di sini dengan dokumen yang Anda terima.')+'</p></article>';
+}
 async function verify(code){
- main.innerHTML='<section class="panel"><h2>Verifikasi sertifikat</h2><p>Masukkan kode unik atau tautan dari QR sertifikat resmi.</p>'+field('token','Kode verifikasi',code||'')+'<div class="row">'+button('verify','Periksa','primary')+'</div><div id="result"></div></section>';
- if(!CLOUD.url){$('verify').disabled=true;$('result').innerHTML='<p>Verifikasi resmi belum aktif. Hubungi admin KSPM untuk pengecekan manual.</p>';return}
+ main.innerHTML='<div class="validation"><div id="result" aria-live="polite"></div><section class="panel"><h2>Verifikasi sertifikat</h2><p>Gunakan kode unik atau tautan lengkap dari QR.</p>'+field('token','Kode verifikasi',code==='demo'?'':code||'')+'<div class="row">'+button('verify','Periksa','primary')+(!code?sampleLink:'')+'</div></section></div>';
+ const el=$('result'),input=$('token'),btn=$('verify');
  on('verify',async()=>{
-   const value=$('token').value.trim().split('/').pop();
-   const el=$('result');el.textContent='';
-   if(!/^[a-f0-9-]{36}$/i.test(value))return tell('Periksa kode QR.');
-   const [row]=await api(rest+'rpc/studio_check','POST',{code:value});
-   el.innerHTML=row?'<p><b>'+(row.revoked?'Dicabut':'Terdaftar')+'</b></p><h3>'+esc(row.recipient)+'</h3><p>'+[row.number,row.participation,row.event,dateText(row.held_on)].map(esc).join(' · ')+'</p>':'<p>Kode tidak ditemukan.</p>';
+   const value=input.value.trim().split('/').pop();
+   if(!codePattern.test(value)){el.textContent='Periksa kode QR yang dimasukkan.';return}
+   if(location.hash!=='#check/'+value){go('check/'+value);return}
+   el.textContent='Memeriksa data penerbit…';btn.disabled=true;
+   try{
+    const [row]=await api(rest+'rpc/studio_check','POST',{code:value},null);
+    el.innerHTML=certificateDetails(row);
+   }catch{el.textContent='Verifikasi belum berhasil. Periksa koneksi Anda lalu coba kembali.'}
+   finally{btn.disabled=false}
  });
- if(code)$('verify').click();
+ input.onkeydown=e=>{if(e.key==='Enter')btn.click()};
+ if(code==='demo')el.innerHTML=certificateDetails({number:'CONTOH-001',recipient:'Nadira Putri Utami',participation:'Peserta',event:'Sekolah Pasar Modal',held_on:'2026-11-19'},true);
+ else if(code)btn.click();
  if(session&&canEdit()){
    const screen=view;
    const rows=await api(rest+'studio_issued?order=created_at.desc');
@@ -368,7 +463,7 @@ function route(){
  else if(k==='edit'&&['cert','social','banner'].includes(a))editor(a,b);
  else if(Object.hasOwn(fields,k))library(k);
  else if(k==='projects')main.innerHTML=head('Proyek saya')+projects(records(k));
- else if(k==='templates')templates();
+ else if(k==='templates')templates(a);
  else if(k==='check')verify(a);
  else settings();
  window.scrollTo(0,0)

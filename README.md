@@ -4,6 +4,16 @@
 
 Aplikasi statis untuk satu kepengurusan aktif. GitHub Pages menggunakan cabang `main` dan folder `/ (root)`. Semua aset bawaan dan skrip disertakan di repositori. Tidak ada proses build.
 
+## Galeri
+
+Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinstar22.github.io/desain-kspm/#templates). Di editor, tekan gambar template untuk mengganti tata letak tanpa menghapus data isian. Pilihan baru mengembalikan warna dan posisi judul ke pengaturan awal.
+
+| Kategori | Biru | Merah | Hijau |
+|---|---|---|---|
+| Sertifikat | Nila Klasik | Merah Editorial | Tenun Zamrud |
+| Spanduk | Gelombang Nila | Orbit Merah | Forum Zamrud |
+| Media sosial | Jurnal Nila | Ruang Merah | Lembar Zamrud |
+
 ## Cara pakai
 
 - **ID Card** — Isi nama dan jabatan, lalu masukkan foto JPG, PNG atau WebP. Geser foto dan atur zoom. Unduh PNG 2.000 × 3.400 piksel atau cetak pada skala 100% tanpa header dan footer untuk kartu 50 × 85 mm. Bingkai asli memuat Instagram @kspm_gi_unidayan dan TikTok @kspm_unidayan.
@@ -52,7 +62,14 @@ commit;
 
 Akun `member` dapat membaca kegiatan, template dan aset bersama. Akses `admin` dan `owner` mencakup penyuntingan, daftar anggota, draf tim, penerbitan dan pencabutan sertifikat. Pengelolaan akses dilakukan dari dashboard Supabase.
 
-Penerbitan resmi dilakukan satu sertifikat per proses melalui tombol Terbitkan dengan QR resmi. Nomor harus unik. Siapa pun yang memiliki kode QR dapat melihat nama, nomor, peran, kegiatan, tanggal, dan status pencabutan. Pastikan peserta setuju sebelum menerbitkan. Ekspor biasa dan massal tidak mendaftarkan sertifikat. QR pendaftaran acara diarahkan ke tautan yang diisi pembuat desain.
+### Penerbitan dengan QR
+
+Pratinjau memuat [QR contoh](https://arfinstar22.github.io/desain-kspm/#check/demo) yang ditandai tidak berlaku. Ekspor biasa menghasilkan draf tanpa QR. QR pendaftaran acara pada spanduk dan media sosial mengikuti tautan yang diberikan pengguna.
+
+1. Masuk sebagai pemilik atau admin. Isi data penerima, peran, nama kegiatan, tanggal, nomor dan nama penandatangan. Periksa persetujuan penerima karena pemegang QR dapat melihat nama, nomor, peran, kegiatan, tanggal, penerbit dan status.
+2. Untuk satu penerima, pilih **Terbitkan dengan QR** dan konfirmasi untuk mengunduh PDF. PNG tersedia di dialog hasil.
+3. Untuk beberapa penerima, pilih **Sertifikat massal**, periksa daftar, centang **Terbitkan dengan QR unik per peserta**, lalu pilih ZIP atau PDF gabungan. Daftar diproses sekaligus oleh database. Nomor harus unik. Jika nomor sudah dipakai, pengunduhan ulang hanya berhasil jika semua nomor dan data terdaftar cocok serta belum dicabut.
+4. Pindai kode untuk melihat catatan penerbit tanpa login. Cocokkan isinya dengan dokumen. QR ini memeriksa catatan terbit dan status pencabutan, bukan tanda tangan digital atas seluruh isi PDF. Jika ada kesalahan, cabut lewat menu Verifikasi lalu terbitkan dengan nomor baru.
 
 ## Pengembangan lokal
 
@@ -60,4 +77,4 @@ Penerbitan resmi dilakukan satu sertifikat per proses melalui tombol Terbitkan d
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Buka [localhost](http://127.0.0.1:8000/). Gunakan HTTPS saat hosting. Pertahankan berkas [card.js](card.js), [style.css](style.css), font dan bingkai [kartu.webp](assets/kartu.webp) untuk menjaga tampilan ID Card. Lisensi [Montserrat](assets/OFL.txt) dan [generator QR](vendor/LICENSE.txt) disertakan.
+Buka [localhost](http://127.0.0.1:8000/). Gunakan HTTPS saat hosting. Pertahankan berkas [card.js](card.js), [style.css](style.css), font dan bingkai [kartu.webp](assets/kartu.webp) untuk menjaga tampilan ID Card. Lisensi [huruf desain](art/OFL.txt), [Montserrat](assets/OFL.txt) dan [generator QR](vendor/LICENSE.txt) disertakan.

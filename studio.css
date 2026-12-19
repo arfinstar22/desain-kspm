@@ -46,3 +46,50 @@ dialog{background:var(--paper);color:inherit;border:0;border-radius:18px;padding
 #account summary{font-weight:650}
 #account p{overflow-wrap:anywhere}
 #loginMsg{color:var(--ink)}
+/* Gallery */
+.filters{display:flex;gap:8px;flex-wrap:wrap}
+.filters .btn{font-size:13px;border-radius:24px;padding:9px 15px}
+.filters .active{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.choice{display:block;background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0;padding:0;transition:box-shadow .18s,border-color .18s}
+.choice .sample{display:grid;place-items:center;background:var(--bg);padding:14px}
+.choice canvas{display:block;width:100%;height:auto;box-shadow:0 2px 7px #192c4615}
+.choice span{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:14px;font-weight:650;padding:14px 16px}
+.choice:hover,.choice[aria-pressed=true]{border-color:var(--red);color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.choice[aria-pressed=true]{background:var(--active)}
+.choices.compact{gap:8px;margin:14px 0 22px}
+.compact .choice{border-radius:8px}
+.compact .sample{padding:4px}
+.compact span{display:block;text-align:center;font-size:11px;line-height:1.3;font-weight:600;padding:6px 3px}
+.compact.social .sample canvas{max-width:64px}
+.issuebox{display:flex;flex-direction:column;align-items:center;gap:11px;background:var(--paper);padding:13px 9px;border-radius:10px}
+.issuebox small{line-height:1.55}
+.validation{max-width:620px;margin:auto}
+#result:not(:empty){margin:0 0 22px}
+.record,.notFound{border-radius:18px;background:var(--paper);box-shadow:0 8px 32px #0c234411;border:1px solid var(--line);overflow:hidden;overflow-wrap:anywhere}
+.record header.issuer{display:flex;gap:13px;height:auto;position:static;align-items:center;background:#0c2344;color:#fff;padding:24px 6%;border-bottom:3px solid #d8b579}
+.record .issuer img{background:white;border:4px solid white;border-radius:50%;width:51px}
+.record .issuer small,.summary small{display:block;font-size:13px}
+.record .issuer small{color:#d9e1ea}
+.record .summary{padding:26px 6% 16px}
+.record .summary h2{margin:5px 0 0;font-size:clamp(21px,3vw,30px);line-height:1.25}
+.stamp{display:inline-flex;gap:7px;align-items:center;color:#066444;background:#e0f8ee;font-weight:700;font-size:13px;padding:7px 12px;border-radius:20px;margin-bottom:22px}
+.stamp.revoked{color:#a41631;background:#ffe6ea}
+.stamp.example{background:#fff0ce;color:#794c06}
+.record dl{margin:0 6%;padding:0}
+.record dl div{display:grid;grid-template-columns:38% 1fr;gap:10px;padding:14px 0;border-top:1px solid var(--line)}
+.record dt{color:var(--sub)}
+.record dd{margin:0;font-weight:600}
+.record p,.notFound{padding:20px 6%;font-size:14px}
+.record p{margin:8px 0 0;background:var(--bg)}
+@media(max-width:715px){
+ .choices:not(.compact){grid-template-columns:1fr;gap:16px}
+ .choices.social:not(.compact) .sample canvas{max-width:280px}
+ .choice span{font-size:13px}
+ .compact span{font-size:11px}
+ .filters .btn{font-size:12px;padding:8px 11px}
+ .record dl div{grid-template-columns:1fr;gap:4px}
+ .record dt{font-size:12px}
+ .issuebox{padding:6px;gap:6px}
+ .compact.social .sample canvas{max-width:50px}
+}
