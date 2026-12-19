@@ -314,6 +314,7 @@ async function register(list){
  const check=document.createElement('canvas');
  await draw(check,{...list[0],verify:verifyUrl(crypto.randomUUID())},1200);
  if(!dlg.open)throw Error('Penerbitan dibatalkan.');
+ await ensureFresh(session);
  const res=await fetch(CLOUD.url+rest+'studio_issued',{method:'POST',headers:{apikey:CLOUD.key,Authorization:'Bearer '+session.token,'Content-Type':'application/json',Prefer:'return=representation'},body:JSON.stringify(payload)});
  let registered=[];
  if(res.ok)registered=await res.json();

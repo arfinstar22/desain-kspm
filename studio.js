@@ -37,7 +37,7 @@ function go(k){if(dlg.open)dlg.close();if(location.hash==='#'+k)route();else loc
 function theme(dark){
  document.body.classList.toggle('dark',dark);$('switchTheme').innerHTML=icon(dark?'sun':'moon');
 }
-theme(localStorage.getItem('studioTheme')==='dark');
+try{theme(localStorage.getItem('studioTheme')==='dark')}catch{theme(false)}
 on('switchTheme',()=>{const v=!document.body.classList.contains('dark');theme(v);localStorage.setItem('studioTheme',v?'dark':'light')});
 $('menu').innerHTML=icon('menu');on('menu',()=>document.body.classList.add('open'));
 on('shade',()=>document.body.classList.remove('open'));
@@ -84,9 +84,13 @@ async function verify(code){
 function settings(){
  const shell='<div class="panel" id="account">';
  if(session){
-  main.innerHTML=shell+'<h2>Akun saya</h2><p>'+esc(session.email)+' · '+esc(({owner:'Pemilik',admin:'Admin',member:'Anggota'})[session.role])+'</p><p>'+(canEdit()?'Simpan pekerjaan sebelum keluar atau memuat ulang halaman.':'Akun anggota memiliki akses baca ke portal organisasi.')+'</p><div class="row">'+link('home',canEdit()?'Buka studio':'Lihat portal')+button('logout','Keluar')+'</div><details open><summary>Buat atau ubah kata sandi</summary><p>Gunakan kata sandi khusus studio agar bisa masuk lagi tanpa tautan email.</p><form id="change">'+field('newPass','Kata sandi baru','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+field('repeatPass','Ulangi kata sandi','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+'<p>Minimal 12 karakter.</p><button class="primary">Simpan kata sandi</button></form></details></div>';
-  on('logout',async()=>{const token=session.token;clearSession();route();
-   try{await api('/auth/v1/logout?scope=local','POST',undefined,token)}finally{location.replace(location.pathname)}});
+  main.innerHTML=shell+'<h2>Akun saya</h2><p>'+esc(session.email)+' · '+esc(({owner:'Pemilik',admin:'Admin',member:'Anggota'})[session.role])+'</p><p>'+(canEdit()?'Simpan perubahan desain sebelum memuat ulang halaman.':'Akun anggota memiliki akses baca ke portal organisasi.')+'</p><p>'+(session.remember?'Akun ini diingat di perangkat ini. Pilih Keluar untuk menghapus sesi.':'Sesi hanya berlaku selama halaman ini terbuka.')+'</p><div class="row">'+link('home',canEdit()?'Buka studio':'Lihat portal')+button('logout','Keluar')+'</div><details open><summary>Buat atau ubah kata sandi</summary><p>Gunakan kata sandi khusus studio agar bisa masuk lagi tanpa tautan email.</p><form id="change">'+field('newPass','Kata sandi baru','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+field('repeatPass','Ulangi kata sandi','','password','minlength="12" maxlength="72" required autocomplete="new-password"')+'<p>Minimal 12 karakter.</p><button class="primary">Simpan kata sandi</button></form></details></div>';
+  on('logout',async()=>{
+   const done=signout();resetScreen();document.body.classList.add('portal');
+   main.textContent='Keluar dari akun…';
+   try{await done}catch{tell('Sesi di perangkat ini telah dihapus.')}
+   location.replace(location.pathname);
+  });
   $('change').onsubmit=async e=>{
    e.preventDefault();
    const form=e.currentTarget,pw=$('newPass').value;
@@ -101,11 +105,13 @@ function settings(){
  main.innerHTML=shell+'<h2>Masuk ke KSPM</h2><p>Gunakan email yang terdaftar. Studio desain khusus admin dan pemilik. Untuk pertama kali, isi email lalu pilih <b>Kirim tautan masuk</b>.</p><form id="login">'+
  field('email','Email pengurus','','email','required autocomplete="username"')+
  field('pass','Kata sandi studio','','password','autocomplete="current-password"')+
+ '<label><input type="checkbox" id="remember" '+(preference()?'checked':'')+'> Tetap masuk di perangkat ini</label><small>Lepas centang jika memakai perangkat bersama.</small>'+
  '<div class="row"><button class="primary" id="loginBtn">Masuk</button>'+button('sendLink','Kirim tautan masuk')+'</div><p role="status" id="loginMsg"></p> </form>'+link('portal','Kembali ke portal')+'</div>';
  const msg=$('loginMsg'),mail=$('email'),pw=$('pass'),submit=$('loginBtn'),send=$('sendLink');
  async function attempt(magic){
   if(!mail.reportValidity())return;
   if(!magic&&!pw.value){msg.textContent='Masukkan kata sandi studio atau pilih Kirim tautan masuk.';return}
+  const remember=$('remember').checked;rememberChoice(remember);
   submit.disabled=send.disabled=true;
   msg.textContent=magic?'Mengirim tautan…':'Memuat data tim…';
   try{
@@ -114,7 +120,7 @@ function settings(){
     const redirectTo='https://arfinstar22.github.io/desain-kspm/';
     await api('/auth/v1/otp?redirect_to='+encodeURIComponent(redirectTo),'POST',{email:mail.value.trim(),create_user:true},null);
     msg.textContent='Buka email terbaru dari Supabase dan klik tautan masuk. Setelah kembali ke studio, buat kata sandi. Jangan bagikan tautan itu.';
-   }else{await signin(mail.value.trim(),pw.value);go('home')}
+   }else{await signin(mail.value.trim(),pw.value,remember);go('home')}
   }catch(err){msg.textContent=err.message}
   finally{submit.disabled=send.disabled=false}
  }
@@ -128,7 +134,7 @@ function loadAdmin(){
   for(const src of ['vendor/qr.js','card.js','files.js','design.js','layout.js','admin.js']){
    await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src=src+'?v=26c';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
+    tag.src=src+'?v=26d';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
     document.head.append(tag);
    });
   }
@@ -197,6 +203,8 @@ async function route(){
   else home();
  }catch(err){if(view===current)main.textContent=err.message}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&isAdmin(session))checkAdmin()});
-window.addEventListener('pageshow',e=>{if(e.persisted&&session)lock()});
+document.addEventListener('visibilitychange',resumeSession);
+window.addEventListener('online',resumeSession);
+window.addEventListener('pageshow',e=>{if(e.persisted)resumeSession()});
+if(readAuth())main.textContent='Memeriksa sesi akun…';
 startWorkspace().catch(fail).finally(()=>{window.onhashchange=route;route()});

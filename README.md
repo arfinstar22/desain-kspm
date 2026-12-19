@@ -41,7 +41,7 @@ Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinst
 
 ## Penyimpanan
 
-Data studio disimpan di Supabase. Sesi hanya disimpan di memori halaman. Masuk lagi setelah memuat ulang atau saat sesi berakhir. Simpan pekerjaan secara berkala. Editor kartu satuan dibuka di dalam studio sehingga tidak perlu memindahkan token atau foto ke penyimpanan browser. Mode lokal lama dinonaktifkan. Isi IndexedDB lama tidak dihapus atau dipublikasikan.
+Data studio disimpan di Supabase. Jika **Tetap masuk di perangkat ini** dicentang, browser menyimpan token sesi Supabase dan memperbaruinya otomatis. Kata sandi, peran, dan data tim tidak disimpan oleh fitur ini. Saat dimuat ulang, situs memeriksa akun dan izin di server. Lepas centang di perangkat bersama atau pilih **Keluar** untuk menghapus sesi di browser tersebut. Jangan gunakan fitur ini jika ada aplikasi lain yang tidak dipercaya pada origin GitHub Pages yang sama. Sesi yang dicabut, data situs yang dihapus, atau penutupan jendela privat bisa mengharuskan login ulang. Simpan perubahan desain sebelum memuat ulang halaman. Mode lokal lama dinonaktifkan. Isi IndexedDB lama tidak dihapus atau dipublikasikan.
 
 Kode dan aset bawaan GitHub Pages bersifat publik. Hanya admin dan pemilik dapat membuka editor melalui situs. Supabase memeriksa hak akses untuk setiap operasi pada tabel dan berkas privat. Jangan menaruh data pribadi atau kunci rahasia di repositori.
 
