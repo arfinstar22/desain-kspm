@@ -50,3 +50,22 @@ function identity(c,o){
  else{type(jobs[0],0,-24,36,520,1.7,.6);type(jobs[1],0,24,36,520,1.7,.6)}
  c.restore()
 }
+
+function drawCardLogos(ctx,images){
+ if(!images)return; // Original four marks are already in the print frame.
+ ctx.save();
+ ctx.setTransform(ctx.canvas.width/1000,0,0,ctx.canvas.height/1700,0,0);
+ ctx.fillStyle='#fff';
+ ctx.fillRect(230,102,540,114);
+ if(images.length){
+  const ratios=images.map(i=>i.width/i.height);
+  const units=ratios.reduce((a,b)=>a+b,0)+.26*(images.length-1);
+  const h=Math.min(104,580/units);
+  let x=500-h*units/2;
+  images.forEach((im,i)=>{
+   ctx.drawImage(im,x,159-h/2,h*ratios[i],h);
+   x+=h*(ratios[i]+.26);
+  });
+ }
+ ctx.restore();
+}

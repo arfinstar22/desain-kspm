@@ -71,11 +71,11 @@ function library(type){
  if(!canEdit())return;
  const peoplePage=type==='members',events=type==='events',all=records(type);
  const tools=peoplePage?button('import','Impor Excel')+button('batch','ID Card massal'):'';
- const base=type==='assets'?'<div class="list">'+brands.map((k,i)=>'<div class="item"><img src="assets/'+k+'.webp" alt=""><h3>'+brandNames[i]+'</h3><a href="assets/'+k+'.webp" download class="link">Unduh logo</a></div>').join('')+'</div>'+head('Aset tambahan'):'';
+ const base=type==='assets'?brands.map((k,i)=>'<div class="item"><img src="assets/'+k+'.webp" alt=""><h3>'+brandNames[i]+'</h3><a href="assets/'+k+'.webp" download class="link">Unduh logo</a></div>').join(''):'';
  main.innerHTML=head(peoplePage?'Pengurus 2026':labels[type],(canEdit()?tools+button('add',icon('plus')+'Tambah','primary'):'') )+
  (peoplePage?intakePanel(all)+'<p>Isi jabatan “Ketua Umum” untuk menampilkan pimpinan di beranda. Gunakan nama divisi yang sama untuk satu tim. '+link('structure','Lihat struktur')+'</p>':'')+
- (events?'<p>Masukkan data satu kali untuk membuat beberapa desain dengan informasi yang sama.</p>':'')+base+
- (all.length?'<div class="list">'+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,item.study,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
+ (events?'<p>Masukkan data satu kali untuk membuat beberapa desain dengan informasi yang sama.</p>':'')+
+ (base||all.length?'<div class="list">'+base+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,item.study,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
  (events?button('use'+item.id,'Buat desain'):(peoplePage?button('use'+item.id,'ID Card'):'<a class="btn" download="'+esc(safeName(item.title))+'.webp" href="'+esc(item.src)+'">Unduh</a>'))+
  (canEdit()?button('edit'+item.id,item.review?'Periksa':'Edit')+removeBtn(item.id):'')+'</div></article>').join('')+'</div>':empty(type,'Belum ada data',canEdit()?'Tambahkan data untuk dipakai kembali di studio.':'Data tersedia sesuai izin akun.'));
  on('formManage',manageIntake);on('reloadMembers',route);
@@ -140,12 +140,13 @@ function editor(kind,ref){
  f('speaker','Pemateri atau keterangan')+f('qr','Tautan QR pendaftaran','url')+pick('format','Ukuran',banner?[['2:1','2 × 1 m'],['3:1','3 × 1 m'],['8:3','4 × 1,5 m'],['custom','Ukuran sendiri']]:[['4:5','Feed 4:5'],['9:16','Story 9:16'],['1:1','Persegi'],['16:9','Layar 16:9']],d.format)+
  (banner?'<div class="pair" id="custom">'+field('width','Lebar (cm)',d.width||200,'number','min="10" max="500"')+field('height','Tinggi (cm)',d.height||100,'number','min="10" max="500"')+'</div>':'')+upload('photoFile','Foto pemateri')+button('clearPhoto','Hapus foto','link'))+
  pick('palette','Tema warna',[['ruby','Merah KSPM'],['blue','Biru nila'],['emerald','Hijau zamrud'],['night','Ungu']],d.palette)+
- '<details><summary>Logo & latar</summary>'+brands.map((k,i)=>'<label><input type="checkbox" value="'+k+'" '+(d.brand.includes(k)?'checked':'')+'> '+brandNames[i]+'</label>').join('')+
- chooseRecord('extraLogo','Logo tambahan','assets')+upload('bgFile','Gambar latar sendiri')+button('resetBg','Kembali ke latar bawaan','link')+'</details>'+
+ '<details class="logoPicker" id="designLogos"></details><details><summary>Latar</summary>'+
+ upload('bgFile','Gambar latar sendiri')+button('resetBg','Kembali ke latar bawaan','link')+'</details>'+
  '<details><summary>Atur posisi '+(cert?'nama':'judul')+'</summary>'+f('dx','Horizontal','range','min="-350" max="350"')+f('dy','Vertikal','range','min="-400" max="400"')+f('scale','Ukuran teks','range','min="50" max="140"')+button('resetPos','Atur ulang','link')+'</details>'+
  '<div class="row">'+button('saveDraft','Simpan draf')+button('saveTemplate','Simpan template')+'</div></div>';
  main.innerHTML=head(titles[kind],cert?button('many','Sertifikat massal','primary'):'')+'<div class="editor"><section class="stage"><small id="info"></small><canvas id="drawing"></canvas><div class="row">'+button('raster',icon('download')+'PNG','primary')+button('vector','SVG')+button('paper','PDF')+'</div><p id="problem" class="warn"></p>'+(cert?'<div class="issuebox">'+(session&&canEdit()?button('issue','Terbitkan dengan QR','primary')+'<small>Ekspor biasa menghasilkan draf tanpa QR.</small>':'<small>QR resmi tersedia untuk pemilik dan admin. Ekspor biasa menghasilkan draf.</small>'+(!session?link('settings','Masuk tim'):'') )+sampleLink+'</div>':'')+'</section>'+form+'</div>';
  const formEl=$('edit'),cv=$('drawing');
+ mountLogos($('designLogos'),d,refresh);
  showOptions();
  const layoutButtons=formEl.querySelectorAll('[data-style]');
  for(const btn of layoutButtons)btn.onclick=()=>{
@@ -168,11 +169,10 @@ function editor(kind,ref){
  }
  formEl.oninput=e=>{
   let el=e.target,k=el.name;
-  if(el.type==='checkbox')d.brand=[...formEl.querySelectorAll(':checked')].filter(i=>i.type==='checkbox').map(i=>i.value);
-  else if(k==='eventPick'&&el.value){
+  if(k==='eventPick'&&el.value){
     let event=cache.get(el.value);
     for(const [key] of fields.events)if($(key))$(key).value=d[key]=event[key]||'';
-  }else if(k==='extraLogo')d.extra=cache.get(el.value)?.src||'';
+  }
   else if(el.type!=='file'&&k&&k!=='eventPick')d[k]=el.value;
   refresh()
  };
@@ -220,7 +220,10 @@ function batch(mode,d){
  (cert?'':field('photos','Pilih beberapa foto','', 'file','accept="image/png,image/jpeg,image/webp" multiple'))+
  (importing?'<p>Nama, NPM, dan program studi wajib diisi untuk setiap pengurus.</p>'+publishBox():'')+
  (cert?(session&&canEdit()?'<label><input id="official" type="checkbox"> Terbitkan dengan QR unik per peserta</label>':'<small>Ekspor draf tanpa QR. Masuk sebagai admin untuk menerbitkan sertifikat.</small>'):'')+
+ (mode==='id'?'<details class="logoPicker" id="batchLogos"></details>':'')+
  '<p id="summary"></p><div id="review"></div><div class="row" id="out"></div>');
+ const marks={brand:brands.slice()};
+ if(mode==='id')mountLogos($('batchLogos'),marks,()=>{});
  let rows=importing?[]:ready.map(x=>({...x})),photos=new Map(),busy=false;
  on('sample',()=>download(new Blob(['\ufeff'+(cert?'Nama,Peran\nNama Satu,Peserta\nNama Dua,Panitia':'Nama,Jabatan,Divisi,NPM,Prodi,Foto\nNama Satu,Ketua,Kominfo,00000001,Teknik Informatika,satu.png\nNama Dua,Anggota,Kominfo,00000002,Manajemen,dua.png')],{type:'text/csv'}),'contoh.csv'));
  const norm=s=>s.toLowerCase().replace(/\.(png|jpe?g|webp)$/i,'').replace(/[\s_-]/g,'');
@@ -258,6 +261,7 @@ function batch(mode,d){
    let progress=0;
    try{
     let pages=[],entries=[],paper;
+    const cardMarks=mode==="id"?await prepareCardLogos(marks):null;
     if(official)ui.textContent='Mendaftarkan sertifikat…';
     const codes=official?await register(designs):[];
     for(let i=0;i<rows.length;i++){
@@ -275,7 +279,7 @@ function batch(mode,d){
         if(combined)pages.push(jpg);else entries.push([idx+'-'+safeName(p.name)+'.pdf',pdf([jpg],297,210)]);
         c.width=0;
       }else{
-        const card=await idCanvas(p);
+        const card=await idCanvas(p,cardMarks);
         if(!combined)entries.push([idx+'-'+safeName(p.name)+'.png',await png(card)]);
         else{
           if(i%9===0){

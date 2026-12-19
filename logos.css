@@ -1,0 +1,9 @@
+.logoPicker{margin:16px 0}
+.logoPicker summary{cursor:pointer;font-weight:650;font-size:14px}
+.logoGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:7px;margin:12px 0}
+.logoGrid label{position:relative;display:grid;gap:5px;justify-items:center;text-align:center;cursor:pointer;font-size:12px;padding:6px;margin:0;color:inherit;border:1px solid var(--line,#ddd);border-radius:10px;overflow-wrap:anywhere;min-width:0}
+.logoGrid label:has(:checked){border-color:var(--red,#bd2916);background:var(--active,#fff3ec)}
+.logoGrid img{width:100%;height:50px;object-fit:contain;background:white;border-radius:6px;padding:5px;min-width:0}
+.logoGrid input[type=checkbox]{position:absolute;top:2px;left:2px;margin:0;width:16px;height:16px;cursor:pointer;accent-color:#c22f14}
+.logoActions{display:flex;gap:16px}
+.logoActions button{font-size:12px;padding:4px 0;background:none;color:var(--red,#ad2d0b);border:none;height:auto;cursor:pointer}

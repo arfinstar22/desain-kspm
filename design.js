@@ -42,10 +42,61 @@ async function draw(canvas,d,quality=0){
     canvas.getContext('2d').drawImage(im,0,0,canvas.width,canvas.height);
   }finally{URL.revokeObjectURL(url)}
 }
-async function idCanvas(p){
+async function idCanvas(p,images){
  await document.fonts.load('700 48px Montserrat');
  const c=document.createElement('canvas');c.width=2000;c.height=3400;
  const ctx=c.getContext('2d');ctx.drawImage(await frameReady,0,0);
+ drawCardLogos(ctx,images);
  identity(ctx,{name:p.name,job:p.job,photo:p.photo?await imgOf(p.photo):null});
  return c;
+}
+
+// Uploaded logos stay in private storage. Drafts reference their stable IDs.
+function logoLibrary(){
+ return brands.map((key,i)=>({key,title:brandNames[i],src:logo[key]||'assets/'+key+'.webp'}))
+ .concat(records('assets').filter(a=>a.src).map(a=>({key:a.id,title:a.title,src:a.src})));
+}
+function selectedLogos(d){
+ const lib=new Map(logoLibrary().map(a=>[a.key,a]));
+ const list=d.brand.map(k=>lib.get(k)).filter(Boolean);
+ if(d.extra)list.push({src:d.extra});
+ return list;
+}
+function mountLogos(root,d,change){
+ const list=logoLibrary(),legacy=d.extra;
+ const match=legacy&&list.find(a=>a.src===legacy);
+ if(match){
+  if(!d.brand.includes(match.key))d.brand.push(match.key);
+  delete d.extra;
+ }else if(legacy)list.push({key:'legacy',title:'Logo lama',src:legacy});
+ root.innerHTML='<summary></summary><div class="logoGrid">'+list.map(a=>
+  '<label><input type="checkbox" value="'+esc(a.key)+'" '+(d.brand.includes(a.key)||a.key==='legacy'?'checked':'')+'><img alt="" src="'+esc(a.src)+'"><span>'+esc(a.title)+'</span></label>'
+ ).join('')+'</div><div class="logoActions"><button type="button">Pilih semua</button><button type="button">Kosongkan</button></div>';
+ const boxes=[...root.querySelectorAll('input')];
+ function sync(update){
+  const keys=boxes.filter(b=>b.checked).map(b=>b.value);
+  root.querySelector('summary').textContent='Logo · '+keys.length+' dari '+list.length;
+  if(!update)return;
+  d.brand=keys.filter(k=>k!=='legacy');
+  if(legacy)d.extra=keys.includes('legacy')?legacy:'';
+  change();
+ }
+ root.oninput=e=>{e.stopPropagation();sync(true)};
+ root.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{boxes.forEach(b=>b.checked=!i);sync(true)});
+ sync(false);
+}
+function prepareCardLogos(d){
+ if(d.brand.join()===brands.join())return Promise.resolve(null);
+ return Promise.all(selectedLogos(d).map(a=>imgOf(a.src)));
+}
+function mountCardLogos(frame,root,render){
+ if(!allowFrame(frame))return;
+ const d={brand:brands.slice()};
+ let seq=0;
+ mountLogos(root,d,async()=>{
+  const version=++seq;
+  render(undefined);
+  try{const images=await prepareCardLogos(d);if(version===seq)render(images)}
+  catch{if(version===seq)render(false)}
+ });
 }

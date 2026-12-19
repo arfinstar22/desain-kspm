@@ -10,7 +10,8 @@
   <link rel="icon" href="./assets/kspm.png">
   <link rel="preload" href="./assets/montserrat.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="./style.css">
-  <script defer src="./gate.js?v=26b"></script>
+  <script defer src="./gate.js?v=26e"></script>
+<link rel="stylesheet" href="logos.css?v=26e">
 </head>
 <body hidden inert>
   <header>
@@ -38,6 +39,7 @@
         <div class="field"><label for="person">Nama lengkap</label><input type="text" id="person" placeholder="Masukkan nama anggota" autocomplete="off" maxlength="90" spellcheck="false"></div>
         <div class="field"><label for="role">Jabatan</label><input type="text" id="role" placeholder="Contoh: Sekretaris" autocomplete="off" maxlength="75" spellcheck="false"></div>
         <div class="field">
+          <details class="logoPicker" id="idLogos"></details>
           <label for="file">Foto anggota</label>
           <input type="file" hidden id="file" accept="image/png,image/jpeg,image/webp">
           <div class="row">

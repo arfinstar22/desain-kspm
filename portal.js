@@ -5,7 +5,9 @@ function portalNav(page){
  $('mast').innerHTML='<div class="wrap top">'+
  '<a class="wordmark" href="#portal"><img src="assets/unidayan.webp" alt=""><img src="assets/kspm.png" alt=""><span>KSPM <b>GI UNIDAYAN</b></span></a>'+
  '<nav aria-label="Portal">'+Object.entries(portalPages).map(([id,title])=>'<a href="#'+id+'" '+(page===id?'aria-current="page"':'')+'>'+title+'</a>').join('')+'</nav>'+
- (canEdit()?'<a class="btn enter" href="#home">Studio admin'+icon('arrow')+'</a>':'<a class="btn enter" href="#settings">'+(session?'Akun saya':'Masuk')+icon('arrow')+'</a>')+'</div>';
+ '<div class="topActions"><button id="portalTheme" class="icon" aria-label="Ubah tema">'+$('switchTheme').innerHTML+'</button>'+
+ (canEdit()?'<a class="btn enter" href="#home">Studio admin'+icon('arrow')+'</a>':'<a class="btn enter" href="#settings">'+(session?'Akun saya':'Masuk')+icon('arrow')+'</a>')+'</div></div>';
+ on('portalTheme',()=>{$('switchTheme').click();$('portalTheme').innerHTML=$('switchTheme').innerHTML});
  $('base').innerHTML='<div class="wrap bottom"><b>KSPM GI UNIDAYAN · 2026</b><div><a href="https://www.instagram.com/kspm_gi_unidayan/" rel="noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@kspm_unidayan" rel="noopener" target="_blank">TikTok</a></div></div>';
 }
 function brandArc(){
@@ -40,12 +42,14 @@ function rank(p){
  return 5;
 }
 const isCore=s=>/^(inti|bph|pengurus inti|pengurus harian|badan pengurus harian|badan pelaksana harian)$/.test(normal(s));
-function person(p){
+function person(p,chart=false){
+ const r=rank(p);
+ const symbol=['crown','shield','note','wallet'][r];
  const words=p.name.trim().split(/\s+/);
  const initials=words[0][0]+(words.length>1?words.at(-1)[0]:'');
- return '<article class="person"><span aria-hidden="true">'+esc(initials.toUpperCase())+'</span><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.job||'Anggota')+(p.division?' · '+esc(p.division):'')+'</p>'+(p.study?'<small class="study">'+esc(p.study)+'</small>':'')+'</div></article>';
+ return '<article class="person rank'+r+'"><span aria-hidden="true">'+(chart&&symbol?glyph(symbol):esc(initials.toUpperCase()))+'</span><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.job||'Anggota')+(p.division&&!chart?' · '+esc(p.division):'')+'</p>'+(p.study?'<small class="study">'+esc(p.study)+'</small>':'')+'</div></article>';
 }
-const peopleGrid=rows=>'<div class="people">'+rows.map(person).join('')+'</div>';
+const peopleGrid=rows=>'<div class="people">'+rows.map(p=>person(p)).join('')+'</div>';
 function pending(){
  return '<div class="pending">'+icon('members')+'<div><h3>Daftar pengurus belum diterbitkan</h3><p>Nama Ketua Umum dan jajaran pengurus akan tampil di sini setelah diumumkan.</p></div>'+(canEdit()?link('members','Kelola pengurus'):'')+'</div>';
 }
@@ -56,18 +60,43 @@ function landing(rows){
  '<section class="services"><a href="#structure">'+icon('structure')+'<div><h3>Struktur organisasi</h3><p>Pengurus inti dan susunan divisi</p></div>'+icon('arrow')+'</a>'+
  '<a href="#check">'+icon('check')+'<div><h3>Verifikasi sertifikat</h3><p>Periksa kode dan status penerbitan</p></div>'+icon('arrow')+'</a></section>';
 }
+const orgArt={
+ crown:'M3 18 2 6l6 5 4-8 4 8 6-5-1 12ZM5 21h14',
+ camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 10h.1',
+ book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+ date:'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',
+ chart:'M3 3v18h18M6 15l5-6 4 3 6-8m-5 0h5v5',
+ team:'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM5 21a7 7 0 0 1 14 0M4 6a3 3 0 0 0 0 6m16-6a3 3 0 0 1 0 6M1 19q0-4 4-4m18 4q0-4-4-4',
+ chat:'M3 4h18v13H9l-6 4ZM7 9h10M7 13h6',
+ wallet:'M20 8V5H3v15h18V8H3m18 4h-6v4h6',
+ note:'M5 4h14v17H5ZM9 2v4m6-4v4M9 11h6m-6 5h4',
+ shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6ZM8 12l3 3 5-6'
+};
+const glyph=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+orgArt[k]+'"/></svg>';
+function divisionIcon(key){
+ for(const [pattern,k] of [[/kominfo|media|dokumentasi|informasi/,'camera'],[/edukasi|pendidikan|literasi/,'book'],[/kegiatan|acara|event/,'date'],[/investasi|riset|analisis|trading/,'chart'],[/humas|relasi|hubungan/,'chat'],[/dana|keuangan|usaha/,'wallet']]){
+  if(pattern.test(key))return k;
+ }
+ return 'team';
+}
 function structure(rows){
  if(!rows.length)return pending();
- const groups=new Map(),chiefs=[];
+ const groups=new Map(),tiers=[[],[],[]];
  for(const p of [...rows].sort((a,b)=>rank(a)-rank(b))){
-  if(rank(p)===0){chiefs.push(p);continue}
-  const label=rank(p)<4||isCore(p.division)?'Pengurus inti':p.division||'Pengurus lainnya';
-  const key=normal(label);
-  if(!groups.has(key))groups.set(key,{label,list:[]});
+  const r=rank(p);
+  if(r<4||isCore(p.division)){tiers[Math.min(2,r)].push(p);continue}
+  const label=p.division||'Pengurus lainnya';
+  const key=normal(label).replace(/^divisi /,'');
+  if(!groups.has(key))groups.set(key,{label,key,list:[]});
   groups.get(key).list.push(p);
  }
- return (chiefs.length?'<div class="chief">'+chiefs.map(person).join('')+'</div>':'')+
- [...groups.values()].map(g=>'<section class="division"><h2>'+esc(g.label)+'</h2>'+peopleGrid(g.list)+'</section>').join('');
+ const branch=nodes=>'<div class="branch'+(nodes.length>4?' stacked':'')+'">'+nodes.map(node=>'<div class="twig">'+node+'</div>').join('')+'</div>';
+ const levels=tiers.filter(t=>t.length).map(t=>branch(t.map(p=>person(p,true))));
+ if(groups.size)levels.push(branch([...groups.values()].map(({label,key,list})=>
+  '<section class="teamBox"><div class="teamTitle">'+glyph(divisionIcon(key))+'<h2>'+esc(label)+'</h2><small>'+list.length+' orang</small></div>'+
+  list.map(p=>person(p,true)).join('')+'</section>'
+ )));
+ return '<div class="tree" aria-label="Bagan pengurus">'+levels.join('')+'</div>';
 }
 function directory(el,rows){
  if(!rows.length){el.innerHTML=pending();return}

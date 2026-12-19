@@ -6,6 +6,7 @@ const ctx = canvas.getContext('2d');
 const target = $('target');
 const template = new Image();
 const state = {photo:null, panX:0, panY:0, zoom:1, bg:'red'};
+let cardImages=null, logoBusy=false;
 let ready = false, loading = false, activeDrag = null, ticket = 0, scheduled = false;
 
 function message(text) {
@@ -13,13 +14,14 @@ function message(text) {
 }
 
 function updateButtons() {
-  for (const id of ['save','print','expand']) $(id).disabled = !ready || loading;
+  for (const id of ['save','print','expand']) $(id).disabled = !ready || loading || logoBusy;
 }
 
 function paint() {
   if (!ready) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(template, 0, 0);
+  drawCardLogos(ctx,cardImages);
   const name = $('person').value.trim() || 'NAMA PENGURUS';
   const job = $('role').value.trim() || 'JABATAN';
   identity(ctx, {...state, name, job});
@@ -226,6 +228,12 @@ $('save').onclick = async () => {
 };
 
 $('backup').onclick = () => $('expand').click();
+parent.mountCardLogos(window,$('idLogos'),images=>{
+ logoBusy=images===undefined||images===false;
+ if(!logoBusy)cardImages=images;
+ message(images===false?'Logo gagal dimuat. Ubah pilihan logo.':'');
+ updateButtons();refresh();
+});
 start();
 
 // Optional one-time handoff from the current member list.

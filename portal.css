@@ -33,7 +33,6 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#262523;--sub:#645e58;--line:#e9e4dd;--
 .portal .top nav a[aria-current]{color:var(--ink);font-weight:700}
 .portal .services a>svg:first-child,.portal .pending>svg:first-child{color:#df3b07}
 .study{display:block;font-size:13px;color:#973400;margin-top:5px;font-weight:600}
-.chief .study{color:#fcb205}
 .portal .record header.issuer{background:#262523;border-bottom-color:#fcb205}
 .portal .record .issuer small{color:#fff4df}
 @media(min-width:561px) and (max-width:740px){.welcome .brandArc{right:-12%}.welcome h1{font-size:5.8vw}.search select{max-width:28%}}
@@ -57,10 +56,6 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#262523;--sub:#645e58;--line:#e9e4dd;--
 .people{grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr))}
 .person{min-width:0;overflow-wrap:anywhere;gap:13px;padding:21px}
 .person span{display:grid;place-items:center;width:47px;height:47px;flex:none;border-radius:50%;background:var(--active);color:var(--red);font-weight:700}
-.chief .person{background:#262523;color:white;border:none;width:min(440px,100%);margin:0 auto 22px;padding:26px}
-.chief .person p{color:#fff8e9}
-.division{padding:26px 0;border-top:1px solid var(--line)}
-.division h2{margin-bottom:16px;overflow-wrap:anywhere}
 .search select{max-width:min(27%,235px)}
 .search{gap:12px;margin-bottom:12px}
 .portal #account,.access{max-width:540px;margin:4vh auto;padding:clamp(20px,4vw,36px)}
@@ -95,3 +90,75 @@ body.portal{--bg:#fff;--paper:#fff;--ink:#262523;--sub:#645e58;--line:#e9e4dd;--
  .search select{max-width:none}
  .bottom{font-size:12px;gap:9px}
 }
+
+/* Warm paper, with the stepped colour scale of the KSPM mark. */
+body:not(.card-mode){
+ --sun:#ffbf0024;--ember:#ff5a0015;--grid:#96652b12;
+ background-image:radial-gradient(ellipse at 0 15%,var(--sun),transparent 47%),radial-gradient(ellipse at 100% 80%,var(--ember),transparent 48%),radial-gradient(var(--grid) .9px,transparent 1px);
+ background-size:auto,auto,19px 19px;background-attachment:fixed
+}
+body.dark{--sun:#ffa60012;--ember:#ff510014;--grid:#ffe4a311}
+body.portal{--bg:#fffcf7;--wire:#da922e;--tint:#fff6e3;--lift:0 8px 24px #62350c09}
+body.portal.dark{color-scheme:dark;--bg:#171512;--paper:#24211e;--ink:#fff8ed;--sub:#cfc4b5;--line:#494039;--red:#ffab68;--active:#48301e;--tint:#34291d;--wire:#bb843c;--cta:#b53513;--lift:0 9px 25px #0002}
+.topActions{display:flex;align-items:center;gap:6px}
+#mast,.portal .person,.portal .services a,.portal .pending,.portal .bio{background:var(--paper)}
+.org .people{grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}
+.portal .person,.services a,.welcome,.teamBox{box-shadow:var(--lift)}
+.welcome{background:linear-gradient(115deg,var(--paper),var(--tint));border:1px solid var(--line)}
+.welcome p{color:var(--sub)}
+.dark .welcome .btn{background:#ffbd36;color:#201907}
+.dark .welcome .btn svg{color:inherit}
+.dark .study,.dark #photoMsg,.dark #intakeStatus{color:#ffc26d}
+.dark .portrait,.dark .crop{background:var(--tint)}
+.dark .wordmark img,.dark .item img{background:white;border-radius:8px}
+.dark .brandArc path:nth-last-child(-n+2){fill:#fff1d1}
+.tree{--drop:25px}
+.branch{display:flex;justify-content:center;position:relative}
+.twig{min-width:0;flex:1;position:relative;padding:0 10px}
+.twig:only-child{max-width:424px}
+.branch+.branch{padding-top:calc(2 * var(--drop))}
+.branch+.branch:before,.branch+.branch .twig:before,.branch+.branch .twig:after{content:"";position:absolute;left:50%;border-left:2px solid var(--wire);height:var(--drop);top:0;transform:translateX(-1px)}
+.branch+.branch .twig:before{top:calc(-1 * var(--drop))}
+.branch+.branch .twig:after{top:calc(-1 * var(--drop));left:0;width:100%;border:0;border-top:2px solid var(--wire);height:0}
+.branch+.branch .twig:first-child:after{left:50%;width:50%}
+.branch+.branch .twig:last-child:after{width:50%}
+.branch+.branch .twig:only-child:after{display:none}
+.tree .person{height:100%;padding:17px 20px}
+.tree .person svg{width:24px;height:24px}
+.tree .rank0{background:radial-gradient(ellipse at top right,#5a3920,transparent 62%),#25221f;color:white;border:1px solid #71512b;padding:22px;box-shadow:0 9px 24px #51240021}
+.tree .rank0 h3{font-size:19px}
+.tree .rank0 .study,.tree .rank0 p{color:#ffda90}
+.tree .rank0 span{color:#432300;background:linear-gradient(135deg,#fff2ad,#ffae14);box-shadow:0 0 0 4px #ffbc3526}
+.tree .rank1 span{background:var(--tint);color:var(--red)}
+.teamBox{border:1px solid var(--line);border-radius:18px;background:var(--paper);overflow:hidden}
+.teamTitle{display:flex;align-items:center;padding:16px;gap:11px;background:linear-gradient(105deg,var(--tint),var(--paper));border-bottom:1px solid var(--line)}
+.teamTitle h2{font-size:18px;overflow-wrap:anywhere}
+.teamTitle small{margin-left:auto;white-space:nowrap;color:var(--sub)}
+.teamTitle svg{border-radius:11px;background:#ffbf31;width:38px;height:38px;padding:8px;color:#39250a}
+.twig:nth-child(3n+2) .teamTitle svg{background:#ff7029;color:#321501}
+.twig:nth-child(3n+3) .teamTitle svg{background:#bc2d14;color:#fff}
+.teamBox .person{height:auto;border:0;box-shadow:none;border-radius:0;padding:16px;gap:12px}
+.teamBox .person+.person{border-top:1px solid var(--line)}
+.teamBox .person span{width:36px;height:36px;font-size:12px}
+.teamBox .rank4 span{color:var(--paper);background:var(--ink)}
+.teamBox .rank4 p{color:var(--red);font-weight:700}
+.teamBox .person p,.teamBox .study{font-size:13px;margin-top:2px}
+@media(min-width:901px){
+ .branch.stacked{flex-direction:column}
+ .branch.stacked .twig{padding:0 0 20px 28px}
+ .branch+.branch.stacked:before{left:0;width:50%;border:0;border-right:2px solid var(--wire);border-bottom:2px solid var(--wire)}
+ .branch+.branch.stacked .twig:before{left:0;height:calc(100% + 25px)}
+ .branch+.branch.stacked .twig:last-child:before{height:60px}
+ .branch+.branch.stacked .twig:after{left:0;top:35px;width:29px}
+}
+@media(max-width:900px){
+ .tree{--drop:19px}
+ .branch{flex-direction:column;align-items:center}
+ .twig{width:100%;max-width:500px;padding:0}
+ .branch .twig:not(:only-child){padding:0 0 14px 18px;max-width:none}
+ .branch+.branch:has(.twig+.twig):before{left:0;width:50%;border:0;border-right:2px solid var(--wire);border-bottom:2px solid var(--wire)}
+ .branch+.branch .twig:not(:only-child):before{left:0;height:calc(100% + 19px)}
+ .branch+.branch .twig:last-child:not(:only-child):before{height:54px}
+ .branch+.branch .twig:not(:only-child):after{left:0;top:35px;width:19px}
+}
+@media(max-width:385px){.wordmark span,.top .enter svg{display:none}}
