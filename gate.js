@@ -6,7 +6,7 @@
  for(const src of ['card.js','app.js']){
   await new Promise((ok,fail)=>{
    const tag=document.createElement('script');
-   tag.src=src+'?v=26a';tag.onload=ok;tag.onerror=fail;document.head.append(tag);
+   tag.src=src+'?v=26b';tag.onload=ok;tag.onerror=fail;document.head.append(tag);
   });
  }
  for(const a of document.querySelectorAll('a[target="_parent"]')){

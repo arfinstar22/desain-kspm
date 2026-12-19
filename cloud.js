@@ -83,6 +83,8 @@ async function put(item){
     try{
     for(const field of ['photo','extra','bg','src']){
       if(!item[field])continue;
+      // Intake portraits are bounded JPEGs stored atomically with their row.
+      if(field==='photo'&&item.type==='members'&&item[field].startsWith('data:image/jpeg;base64,'))continue;
       if(previous?.paths?.[field]&&item[field]===previous[field]){
         payload.paths[field]=previous.paths[field];delete payload[field];continue;
       }
@@ -120,4 +122,19 @@ async function startWorkspace(){
     await openTeam({access_token:token,user});
     tell('Berhasil masuk. Anda dapat membuat kata sandi untuk login berikutnya.');
   }catch(err){clearSession();throw err}
+}
+
+async function syncMembers(){
+ const current=session;
+ if(!canEdit())return;
+ const rows=await api(rest+'studio_items?kind=eq.members&select=id,payload');
+ const next=await Promise.all(rows.map(async row=>{
+  const member={...row.payload,id:row.id,type:'members'};
+  const path=member.paths?.photo,old=cache.get(member.id);
+  if(path)member.photo=old?.paths?.photo===path?old.photo:await api(bucket+path,'GET',undefined,current.token);
+  return member;
+ }));
+ if(current!==session||!canEdit())return;
+ for(const p of records('members'))cache.delete(p.id);
+ for(const p of next)cache.set(p.id,p);
 }

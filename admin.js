@@ -52,6 +52,7 @@ function editRecord(type,item={}){
  const cat=type==='assets',key=cat?'src':'photo';
  modal(labels[type],'<form id="record">'+fields[type].map(([k,v,t],i)=>field(k,v,item[k],t,!i?'required maxlength="160"':'maxlength="200"')).join('')+
  (type==='events'?'':upload('image',cat?'Logo atau gambar':'Foto anggota'))+
+ (type==='members'&&item.submittedAt?'<small>Kiriman formulir · '+esc(new Date(item.submittedAt).toLocaleString('id-ID',{timeZone:'Asia/Makassar'}))+' WITA</small>':'')+
  (type==='members'?publishBox(item):'')+
  (cat?'<small>Aset tim hanya bisa dilihat admin dan pemilik. Jangan unggah tanda tangan atau stempel.</small>':'')+
  '<div class="row"><button class="primary">Simpan</button></div></form>');
@@ -59,7 +60,7 @@ function editRecord(type,item={}){
   e.preventDefault();
   let data={...item,type};for(const [k] of fields[type])data[k]=$(k).value.trim();
   if(!data[fields[type][0][0]])return tell('Lengkapi nama.');
-  if(type==='members')Object.assign(data,{period:'2026',published:$('publish').checked});
+  if(type==='members')Object.assign(data,{period:'2026',review:false,published:$('publish').checked});
   if($('image')?.files[0])data[key]=await imageData($('image').files[0]);
   if(cat&&!data.src)return tell('Pilih gambar terlebih dahulu.');
   await put(data);dlg.close();route();
@@ -71,11 +72,12 @@ function library(type){
  const tools=peoplePage?button('import','Impor Excel')+button('batch','ID Card massal'):'';
  const base=type==='assets'?'<div class="list">'+brands.map((k,i)=>'<div class="item"><img src="assets/'+k+'.webp" alt=""><h3>'+brandNames[i]+'</h3><a href="assets/'+k+'.webp" download class="link">Unduh logo</a></div>').join('')+'</div>'+head('Aset tambahan'):'';
  main.innerHTML=head(peoplePage?'Pengurus 2026':labels[type],(canEdit()?tools+button('add',icon('plus')+'Tambah','primary'):'') )+
- (peoplePage?'<p>Isi jabatan “Ketua Umum” untuk menampilkan pimpinan di beranda. Gunakan nama divisi yang sama untuk satu tim. '+link('structure','Lihat struktur')+'</p>':'')+
+ (peoplePage?intakePanel(all)+'<p>Isi jabatan “Ketua Umum” untuk menampilkan pimpinan di beranda. Gunakan nama divisi yang sama untuk satu tim. '+link('structure','Lihat struktur')+'</p>':'')+
  (events?'<p>Masukkan data satu kali untuk membuat beberapa desain dengan informasi yang sama.</p>':'')+base+
- (all.length?'<div class="list">'+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
+ (all.length?'<div class="list">'+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
  (events?button('use'+item.id,'Buat desain'):(peoplePage?button('use'+item.id,'ID Card'):'<a class="btn" download="'+esc(safeName(item.title))+'.webp" href="'+esc(item.src)+'">Unduh</a>'))+
- (canEdit()?button('edit'+item.id,'Edit')+removeBtn(item.id):'')+'</div></article>').join('')+'</div>':empty(type,'Belum ada data',canEdit()?'Tambahkan data untuk dipakai kembali di studio.':'Data tersedia sesuai izin akun.'));
+ (canEdit()?button('edit'+item.id,item.review?'Periksa':'Edit')+removeBtn(item.id):'')+'</div></article>').join('')+'</div>':empty(type,'Belum ada data',canEdit()?'Tambahkan data untuk dipakai kembali di studio.':'Data tersedia sesuai izin akun.'));
+ on('formManage',manageIntake);on('reloadMembers',route);
  on('add',()=>editRecord(type));on('import',()=>batch('import'));on('batch',()=>batch('id'));
  for(const item of all){
    on('edit'+item.id,()=>editRecord(type,item));
@@ -210,6 +212,7 @@ function batch(mode,d){
  const cert=mode==='cert',importing=mode==='import';
  const ready=records('members').reverse();
  modal(importing?'Impor pengurus':cert?'Sertifikat massal':'ID Card massal',
+ (!importing&&!cert&&ready.some(x=>x.review)?'<p><b>Ada kiriman baru.</b> Periksa nama dan jabatan sebelum mencetak seluruh kartu.</p>':'')+
  '<p>Gunakan kolom Nama, '+(cert?'Peran':'Jabatan, Divisi, NPM, Prodi, Foto')+'. '+(cert?'Baris tanpa peran mengikuti editor.':'Cocokkan foto dengan nama berkas atau nama anggota.')+'</p>'+
  button('sample','Unduh contoh CSV','link')+
  field('sheet','Daftar Excel / CSV','', 'file','accept=".xlsx,.csv"')+
@@ -343,4 +346,38 @@ function issue(d){
     $('getIssued').click();
    }catch(e){fail(e)}finally{btn.disabled=false}
  })
+}
+
+function intakePanel(all){
+ const pending=all.filter(x=>x.review).length;
+ return '<section class="panel intake-panel"><div><h3>Formulir ID Card</h3><p>'+all.length+' pengurus · '+pending+' kiriman baru</p></div><div class="row">'+button('reloadMembers','Muat ulang')+button('formManage','Bagikan formulir','primary')+'</div></section>';
+}
+async function manageIntake(){
+ if(!canEdit())return;
+ modal('Formulir ID Card','<div id="formShare" role="status"></div>');
+ const box=$('formShare');
+ async function control(action){
+  if(!canEdit()||!dlg.open||!box.isConnected)return;
+  if(action==='replace'&&!confirm('Buat tautan baru? Tautan lama langsung tidak berlaku. Data yang sudah masuk tetap tersimpan.'))return;
+  box.textContent='Memuat pengaturan…';
+  try{
+   const data=await api(rest+'rpc/studio_form_control','POST',{action});
+   if(!box.isConnected||!dlg.open||!canEdit())return;
+   const url=siteRoot+'#form/'+data.invite;
+   const full=data.received>=data.capacity,available=data.active&&!full;
+   box.innerHTML='<b>'+(full?'Kuota penuh':available?'Aktif':'Ditutup')+'</b> · '+data.received+' dari '+data.capacity+' kiriman pada tautan ini'+
+    (available?'<p>Bagikan hanya ke grup pengurus. Siapa pun yang punya tautan bisa mengirim data tanpa login.</p>'+
+    '<svg class="inviteQR" viewBox="0 0 200 200" role="img" aria-label="QR formulir ID Card">'+qrArt(url,0,0,200)+'</svg>'+
+    field('shareUrl','Tautan formulir',url,'text','readonly')+'<div class="row">'+button('copyInvite','Salin tautan','primary')+'<a class="btn" href="'+url+'" target="_blank" rel="noopener">Buka formulir</a></div>':
+    '<p>'+(full?'Buat tautan baru untuk menerima kiriman berikutnya.':'Buka kembali formulir untuk menggunakan tautan yang sama.')+'</p>')+
+    '<div class="row controls">'+(full?'':button('toggleForm',data.active?'Tutup formulir':'Buka kembali'))+button('newInvite','Ganti tautan')+'</div>';
+   on('copyInvite',async()=>{
+    try{await navigator.clipboard.writeText(url);tell('Tautan disalin.')}
+    catch{$('shareUrl').select();tell('Tautan dipilih. Gunakan menu Salin di perangkatmu.')}
+   });
+   on('toggleForm',()=>control(data.active?'close':'open'));
+   on('newInvite',()=>control('replace'));
+  }catch{box.textContent='Pengaturan gagal dimuat. Periksa koneksi dan buka kembali menu ini.'}
+ }
+ await control('status');
 }

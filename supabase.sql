@@ -108,4 +108,115 @@ language sql stable security invoker set search_path='' as $$
 $$;
 revoke execute on function studio_private.directory_2026(), public.studio_directory() from public,anon,authenticated;
 grant execute on function studio_private.directory_2026(), public.studio_directory() to anon,authenticated;
+-- One revocable invitation for the current committee. No direct table access.
+create table studio_private.id_intake (
+ singleton boolean primary key default true check(singleton),
+ invite uuid not null default gen_random_uuid(),
+ active boolean not null default true,
+ received int not null default 0 check(received between 0 and 50)
+);
+alter table studio_private.id_intake enable row level security;
+revoke all on studio_private.id_intake from public,anon,authenticated;
+create policy block_clients on studio_private.id_intake for all to anon,authenticated using(false) with check(false);
+insert into studio_private.id_intake default values;
+
+create function studio_private.form_control(action text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+ if not exists(select 1 from public.studio_roles where user_id=auth.uid() and role in ('owner','admin')) then
+  raise insufficient_privilege;
+ end if;
+ if action='replace' then
+  update studio_private.id_intake set invite=gen_random_uuid(),active=true,received=0 where singleton;
+ elsif action in ('open','close') then
+  update studio_private.id_intake set active=(action='open') where singleton;
+ elsif action is distinct from 'status' then
+  raise invalid_parameter_value;
+ end if;
+ return (select jsonb_build_object('invite',invite,'active',active,'received',received,'capacity',50)
+         from studio_private.id_intake where singleton);
+end;
+$$;
+create function public.studio_form_control(action text) returns jsonb
+language sql security invoker set search_path='' as $$
+ select studio_private.form_control(action);
+$$;
+revoke execute on function studio_private.form_control(text),public.studio_form_control(text) from public,anon,authenticated;
+grant execute on function studio_private.form_control(text),public.studio_form_control(text) to authenticated;
+
+-- A single transaction keeps the photo and the record together. No storage grants to guests.
+create function studio_private.intake(code uuid,entry jsonb) returns text
+language plpgsql security definer set search_path='' as $$
+declare
+ form studio_private.id_intake%rowtype;
+ full_name text:=btrim(entry->>'name');
+ position_name text:=btrim(entry->>'job');
+ team text:=btrim(entry->>'division');
+ npm text:=btrim(coalesce(entry->>'npm',''));
+ study text:=btrim(coalesce(entry->>'study',''));
+ request_id text:=entry->>'requestId';
+ photo text:=entry->>'photo';
+ binary_photo bytea;
+ pos integer:=2;
+ marker int;
+ frame_ok boolean:=false;
+begin
+ if entry is null then
+  select * into form from studio_private.id_intake where invite=code;
+ else
+  select * into form from studio_private.id_intake where invite=code for update;
+ end if;
+ if not found or not form.active then return 'closed'; end if;
+ if entry is not null and request_id is not null and exists(
+   select 1 from public.studio_items where kind='members' and payload->>'requestId'=request_id
+ ) then return 'saved'; end if;
+ if form.received>=50 then return 'full'; end if;
+ if entry is null then return 'open'; end if;
+ if coalesce(entry->'consent','false'::jsonb)<>'true'::jsonb or request_id is null
+   or request_id !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+   or coalesce(length(full_name),0) not between 1 and 100
+   or coalesce(length(position_name),0) not between 1 and 80
+   or coalesce(length(team),0) not between 1 and 80
+   or (npm<>'' and npm !~ '^[A-Za-z0-9.-]{4,25}$') or length(study)>100
+   or (full_name||position_name||team||study) ~ '[<>[:cntrl:]]'
+   or photo is null or length(photo) not between 300 and 410000
+   or left(photo,23)<>'data:image/jpeg;base64,' then return 'invalid'; end if;
+ begin
+  binary_photo:=decode(substr(photo,24),'base64');
+ exception when data_exception then return 'invalid'; end;
+ if substring(binary_photo from 1 for 2)<>decode('ffd8','hex')
+    or substring(binary_photo from length(binary_photo)-1 for 2)<>decode('ffd9','hex') then return 'invalid'; end if;
+ -- Check JPEG segment lengths and the fixed 900 × 1200 portrait dimensions.
+ for k in 1..64 loop
+  if pos+10>=length(binary_photo) or get_byte(binary_photo,pos)<>255 then return 'invalid';end if;
+  marker:=get_byte(binary_photo,pos+1);
+  if marker in (192,193,194) then
+   frame_ok:=substring(binary_photo from pos+6 for 4)=decode('04b00384','hex');
+   exit;
+  end if;
+  if marker=218 then exit;end if;
+  pos:=pos+2+get_byte(binary_photo,pos+2)*256+get_byte(binary_photo,pos+3);
+ end loop;
+ if not frame_ok then return 'invalid';end if;
+ if exists(select 1 from public.studio_items i where kind='members' and
+   lower(btrim(i.payload->>'name'))=lower(full_name) and
+   ((npm<>'' and lower(i.payload->>'npm')=lower(npm)) or
+    (lower(i.payload->>'job')=lower(position_name) and lower(i.payload->>'division')=lower(team))))
+ then return 'duplicate'; end if;
+ insert into public.studio_items(id,kind,payload,edited_by)
+ values(gen_random_uuid(),'members',jsonb_build_object(
+   'name',full_name,'job',position_name,'division',team,'npm',npm,'study',study,
+   'photo','data:image/jpeg;base64,'||replace(encode(binary_photo,'base64'),chr(10),''),
+   'period','2026','published',false,'review',true,'requestId',request_id,
+   'submittedAt',now(),'updated',floor(extract(epoch from now())*1000)),null);
+ update studio_private.id_intake set received=received+1 where singleton;
+ return 'saved';
+end;
+$$;
+create function public.studio_intake(code uuid,entry jsonb) returns text
+language sql security invoker set search_path='' as $$
+ select studio_private.intake(code,entry);
+$$;
+revoke execute on function studio_private.intake(uuid,jsonb),public.studio_intake(uuid,jsonb) from public,anon,authenticated;
+grant execute on function studio_private.intake(uuid,jsonb),public.studio_intake(uuid,jsonb) to anon,authenticated;
 commit;

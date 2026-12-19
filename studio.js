@@ -128,7 +128,7 @@ function loadAdmin(){
   for(const src of ['vendor/qr.js','card.js','files.js','design.js','layout.js','admin.js']){
    await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src=src+'?v=26a';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
+    tag.src=src+'?v=26b';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
     document.head.append(tag);
    });
   }
@@ -157,12 +157,13 @@ async function route(){
  const [raw,arg,ref]=location.hash.slice(1).split('/');
  const k=raw||'home';
  if(k!=='idcard')cardMember=null;
- const portal=['portal','directory','structure'].includes(k)||!canEdit();
+ const portal=['portal','directory','structure','form'].includes(k)||!canEdit();
  document.body.classList.toggle('portal',portal);
  if(portal){
   const page=['','home','portal'].includes(raw)?'portal':k;
   portalNav(page);
-  if(page==='settings')settings();
+  if(page==='form')showIntake(arg);
+  else if(page==='settings')settings();
   else if(page==='check')verify(arg);
   else if(['portal','structure','directory'].includes(page))showPortal(page);
   else{
@@ -181,12 +182,13 @@ async function route(){
   if(current!==view||!canEdit())return;
   if(k==='idcard'){
    document.body.classList.add('card-mode');
-   main.innerHTML='<iframe title="Editor ID Card" id="cardEditor" src="id-card.html?v=26a"></iframe>';
+   main.innerHTML='<iframe title="Editor ID Card" id="cardEditor" src="id-card.html?v=26b"></iframe>';
    return;
   }
   $('create').innerHTML=icon('plus')+'Buat desain';$('create').hidden=false;
   on('create',async()=>{if(await checkAdmin()&&current===view){modal('Buat desain',tiles());previews(dlg)}});
   if(k==='edit'&&['cert','social','banner'].includes(arg))editor(arg,ref);
+  else if(k==='members'){await syncMembers();if(current===view&&canEdit())library(k)}
   else if(Object.hasOwn(fields,k))library(k);
   else if(k==='projects')main.innerHTML=head('Proyek saya')+projects(records(k));
   else if(k==='templates')templates(arg);

@@ -12,6 +12,12 @@ Untuk menerbitkan profil, masuk sebagai admin atau pemilik. Pilih **Pengurus →
 
 Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan dan divisi lewat `studio_directory()`. Foto, prodi, NPM, dan isi dokumen studio tetap privat.
 
+## Pengumpulan data ID Card
+
+Masuk ke **Pengurus → Bagikan formulir**. Salin tautan aktif atau tunjukkan QR kepada pengurus. Tautan bersama memberi izin mengirim data tanpa akun. Tautan tidak dibagikan di menu publik. Pemegang tautan tidak dapat melihat kiriman orang lain. Tutup setelah selesai atau ganti tautan bila tersebar. Mengganti tautan langsung membatalkan tautan lama dan memulai kuota baru sebanyak 50 kiriman. Data yang sudah masuk tetap tersimpan.
+
+Nama lengkap, jabatan, divisi, persetujuan dan pasfoto wajib. NPM dan program studi opsional. Foto dipotong sesuai pratinjau 3 × 4 dan dikompresi menjadi JPEG 900 × 1200 piksel. Foto disimpan bersama data privat di Supabase dalam satu transaksi. Berkas asli tidak dikirim. Admin dapat menekan **Muat ulang** di halaman Pengurus untuk melihat kiriman saat studio sudah terbuka. Pilih **Periksa** untuk mengoreksi atau menyetujui data. Publikasi profil memerlukan persetujuan terpisah. Cek identitas pengirim sebelum mencetak atau menerbitkan profil karena formulir tidak memverifikasi identitas mahasiswa.
+
 ## Galeri
 
 Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinstar22.github.io/desain-kspm/#templates). Di editor, tekan gambar template untuk mengganti tata letak tanpa menghapus data isian. Pilihan baru mengembalikan warna dan posisi judul ke pengaturan awal.

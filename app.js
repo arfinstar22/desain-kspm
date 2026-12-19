@@ -233,7 +233,7 @@ const member=parent.takeMember(window);
 if(member){
   $('person').value=member.name||'';
   $('role').value=member.job||'';
-  if(member.photo?.startsWith('data:image/webp;base64,')){
+  if(/^data:image\/(webp|jpeg);base64,/.test(member.photo)){
     const img=new Image();
     img.src=member.photo;
     img.decode().then(()=>setPhoto(img)).catch(()=>message('Pilih ulang foto.'));
