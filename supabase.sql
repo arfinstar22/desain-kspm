@@ -117,6 +117,27 @@ language sql stable security invoker set search_path='' as $$
 $$;
 revoke execute on function studio_private.directory_2026(), public.studio_directory() from public,anon,authenticated;
 grant execute on function studio_private.directory_2026(), public.studio_directory() to anon,authenticated;
+create function studio_private.profiles_2026() returns table(name text,job text,division text,study text,portrait text)
+language sql stable security definer set search_path='' as $$
+ select btrim(i.payload->>'name'), btrim(i.payload->>'job'), btrim(i.payload->>'division'),
+  case when i.payload->'shareStudy'='true'::jsonb then btrim(i.payload->>'study') end,
+  case when i.payload->'sharePortrait'='true'::jsonb
+   and length(i.payload->>'portrait') between 80 and 150000
+   and i.payload->>'portrait' ~ '^data:image/jpeg;base64,/9j/[a-zA-Z0-9+/=]+$'
+  then i.payload->>'portrait' end
+ from public.studio_items i
+ where i.kind='members' and i.payload->'review' is distinct from 'true'::jsonb and i.payload->>'period'='2026' and i.payload->'published'='true'::jsonb
+ and jsonb_typeof(i.payload->'name')='string' and btrim(i.payload->>'name')<>''
+ and coalesce(jsonb_typeof(i.payload->'job'),'string')='string'
+ and coalesce(jsonb_typeof(i.payload->'division'),'string')='string'
+ order by 1,2,3;
+$$;
+create function public.studio_profiles() returns table(name text,job text,division text,study text,portrait text)
+language sql stable security invoker set search_path='' as $$
+ select * from studio_private.profiles_2026();
+$$;
+revoke execute on function studio_private.profiles_2026(), public.studio_profiles() from public,anon,authenticated;
+grant execute on function studio_private.profiles_2026(), public.studio_profiles() to anon,authenticated;
 -- One revocable invitation for the current committee. No direct table access.
 create table studio_private.id_intake (
  singleton boolean primary key default true check(singleton),
@@ -219,6 +240,7 @@ begin
    'name',full_name,'job',position_name,'division',team,'npm',npm,'study',study,
    'photo','data:image/jpeg;base64,'||replace(encode(binary_photo,'base64'),chr(10),''),
    'period','2026','published',false,'review',true,'requestId',request_id,
+   'portraitConsent',coalesce(entry->'portraitConsent'='true'::jsonb,false),
    'submittedAt',now(),'updated',floor(extract(epoch from now())*1000)),null);
  update studio_private.id_intake set received=received+1 where singleton;
  return 'saved';

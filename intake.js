@@ -25,7 +25,7 @@ async function showIntake(code){
  }
  const input=(key,label,placeholder,limit,attrs='required')=>field(key,label,'','text','maxlength="'+limit+'" placeholder="'+placeholder+'" '+attrs);
  main.innerHTML='<div class="intake"><div class="eyebrow">Kepengurusan 2026</div><h1>Formulir ID Card</h1>'+
- '<p>Isi data sesuai susunan pengurus KSPM GI UNIDAYAN. Semua kolom wajib diisi. Hanya nama, jabatan, dan foto yang dicetak di kartu.</p>'+
+ '<p>Isi data sesuai susunan pengurus KSPM GI UNIDAYAN. Izin publikasi foto bersifat opsional. Hanya nama, jabatan, dan foto yang dicetak di kartu.</p>'+
  '<form id="intakeForm" method="post"><section class="bio"><h2>Data pengurus</h2>'+
  input('fullName','Nama lengkap','Nama yang akan dicetak',100,'required autocomplete="name"')+
  input('office','Jabatan','Contoh — Anggota Kominfo',80)+
@@ -39,7 +39,7 @@ async function showIntake(code){
  '<div id="position" hidden><label>Geser foto untuk mengatur posisi<input aria-label="Perbesar foto" id="magnify" type="range" min="1" max="3" step=".01" value="1"></label><div class="row">'+button('changePortrait','Ganti foto')+button('centerPortrait','Atur ulang')+'</div></div>'+
  '<div role="status" id="photoMsg"></div></section>'+
  '<section class="permission"><label><input type="checkbox" required id="permission"><span>Saya menyetujui penyimpanan data dan foto oleh pengurus KSPM GI UNIDAYAN untuk pendataan pengurus dan pembuatan ID Card.</span></label>'+
- '<p>NPM dan foto tetap privat. Dengan persetujuanmu, admin dapat menampilkan nama, jabatan, divisi, dan program studi di portal publik. Hubungi Kominfo untuk koreksi.</p>'+
+ '<label style="margin-top:14px"><input type="checkbox" id="portraitConsent"><span>Opsional · Saya mengizinkan foto profil saya ditampilkan kepada semua pengunjung portal KSPM 2026.</span></label><p>NPM selalu privat. Foto untuk ID Card tidak ditampilkan tanpa izin. Dengan persetujuanmu, admin dapat menampilkan nama, jabatan, divisi, dan program studi di portal publik. Hubungi Kominfo untuk koreksi.</p>'+
  '<div class="row"><button type="submit" class="primary" id="sendEntry">Kirim data '+icon('arrow')+'</button><span role="status" id="intakeStatus"></span></div></section></form></div>';
  const form=$('intakeForm'),canvas=$('portrait'),file=$('portraitFile'),zoom=$('magnify'),note=$('photoMsg'),msg=$('intakeStatus'),send=$('sendEntry');
  const ctx=canvas.getContext('2d'),requestId=crypto.randomUUID();
@@ -78,7 +78,7 @@ async function showIntake(code){
   if(sending||send.disabled)return;
   if(!img){note.textContent='Pilih pasfoto terlebih dahulu.';file.focus();return}
   const val=k=>$(k).value.trim().replace(/\s+/g,' ');
-  const entry={name:val('fullName'),job:val('office'),division:val('team'),npm:val('studentNo'),study:val('major'),requestId,consent:$('permission').checked};
+  const entry={name:val('fullName'),job:val('office'),division:val('team'),npm:val('studentNo'),study:val('major'),requestId,portraitConsent:$('portraitConsent').checked,consent:$('permission').checked};
   if(!entry.name||!entry.job||!entry.division){msg.textContent='Lengkapi nama, jabatan, dan divisi.';return}
   const error=academicError(entry);if(error){msg.textContent=error;return}
   for(const quality of [.94,.88,.81,.72,.60,.46,.35,.25]){

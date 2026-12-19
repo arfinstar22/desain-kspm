@@ -10,24 +10,33 @@ function portalNav(page){
  on('portalTheme',()=>{$('switchTheme').click();$('portalTheme').innerHTML=$('switchTheme').innerHTML});
  $('base').innerHTML='<div class="wrap bottom"><b>KSPM GI UNIDAYAN · 2026</b><div><a href="https://www.instagram.com/kspm_gi_unidayan/" rel="noopener" target="_blank">Instagram</a><a href="https://www.tiktok.com/@kspm_unidayan" rel="noopener" target="_blank">TikTok</a></div></div>';
 }
-function brandArc(){
- // Use the stepped arc and six segments from the KSPM mark.
- const bands=[
-  [90,119,298,'#fdf706'],[119,147,286,'#fde904'],[147,191,264,'#fcb205'],
-  [191,226,246,'#f96404'],[226,266,224,'#fd2d05'],[266,343,207,'#fc0403']
- ];
- const xy=(a,r)=>[r*Math.cos(a*Math.PI/180),-r*Math.sin(a*Math.PI/180)].map(n=>n.toFixed(2)).join(' ');
- function segment(from,to,r,fill,inner){
-  return '<path fill="'+fill+'" d="M'+xy(from,r)+' A'+r+' '+r+' 0 0 0 '+xy(to,r)+' L'+xy(to,inner)+' A'+inner+' '+inner+' 0 0 1 '+xy(from,inner)+'Z"/>';
- }
- return '<svg aria-hidden="true" class="brandArc" viewBox="-310 -210 510 420">'+
-  bands.map(([a,b,r,c])=>segment(a,b+.1,r,c,164)).join('')+
-  segment(90,218,165,'#262523',152)+segment(217.8,343,165,'#262523',152)+'</svg>';
+// A stepped market graphic using the six warm segments of the KSPM mark.
+function marketArt(){
+ const bars=[52,101,79,151,205,254];
+ const colors=['#ff321a','#ff5220','#ff7823','#ff9623','#ffb51c','#ffe132'];
+ return `<svg class="market" viewBox="0 0 540 430" aria-hidden="true">
+ <defs>
+ <linearGradient id="lit" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".19"/><stop offset="1" stop-color="#b10000" stop-opacity=".68"/></linearGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#8c1500" stop-opacity=".36"/><stop offset="1" stop-color="#5c0000" stop-opacity=".9"/></linearGradient>
+ <pattern id="board" width="84" height="42" patternUnits="userSpaceOnUse"><path d="M0 21L42 0 84 21 42 42Z" fill="none" stroke="#ffae76" stroke-opacity=".24"/></pattern>
+ </defs>
+ <path fill="url(#board)" d="M0 330L380 140 650 275 270 465Z"/>
+ <g transform="translate(279 222)" fill="none" stroke="#ffc18c">
+ ${[159,183,207].map((r,i)=>`<circle r="${r}" stroke-opacity=".24" stroke-dasharray="${i===1?'2 7':'435 135'}"/>`).join('')}</g>
+ ${bars.map((height,i)=>`<g transform="translate(${85+72*i} ${345-12*i})" fill="${colors[i]}">
+ <g class="pillar" style="animation-delay:${70*i}ms">
+ <path d="M-32 0V-${height}l32-16 32 16V0L0 16Z"/>
+ <path d="M-32 0V-${height}l32 16V16Z" fill="url(#lit)"/>
+ <path d="M32 0V-${height}l-32 16V16Z" fill="url(#edge)"/>
+ <path d="M-32 -${height}l32-16 32 16-32 16Z" fill="#fff" fill-opacity=".32" stroke="#ffdb8b" stroke-width="1"/>
+ </g></g>`).join('')}
+ <path class="trend" d="M30 301L151 181 223 210 388 46M345 46H388V89" fill="none" stroke="#fff5d4" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+ </svg>`;
 }
 function intro(){
- return '<section class="welcome">'+brandArc()+'<div class="lead"><div class="eyebrow">Galeri Investasi · Baubau</div>'+
- '<h1>Kelompok Studi<br>Pasar Modal</h1><p>Universitas Dayanu Ikhsanuddin</p>'+
- '<a class="btn" href="#structure">Lihat struktur '+icon('arrow')+'</a></div></section>';
+ return '<section class="welcome">'+marketArt()+'<div class="lead"><div class="eyebrow">Galeri Investasi · Baubau</div>'+
+ '<h1>Kelompok Studi<br><em>Pasar Modal</em></h1><p>Universitas Dayanu Ikhsanuddin</p>'+
+ '<div class="heroLinks"><a class="btn" href="#structure">Lihat struktur '+icon('arrow')+'</a><a href="#directory">Kenali anggota</a></div></div></section>';
 }
 const normal=s=>(s||'').toLocaleLowerCase('id').trim().replace(/\s+/g,' ');
 function rank(p){
@@ -42,12 +51,34 @@ function rank(p){
  return 5;
 }
 const isCore=s=>/^(inti|bph|pengurus inti|pengurus harian|badan pengurus harian|badan pelaksana harian)$/.test(normal(s));
-function person(p,chart=false){
- const r=rank(p);
- const symbol=['crown','shield','note','wallet'][r];
+function face(p){
  const words=p.name.trim().split(/\s+/);
  const initials=words[0][0]+(words.length>1?words.at(-1)[0]:'');
- return '<article class="person rank'+r+'"><span aria-hidden="true">'+(chart&&symbol?glyph(symbol):esc(initials.toUpperCase()))+'</span><div><h3>'+esc(p.name)+'</h3><p>'+esc(p.job||'Anggota')+(p.division&&!chart?' · '+esc(p.division):'')+'</p>'+(p.study?'<small class="study">'+esc(p.study)+'</small>':'')+'</div></article>';
+ return p.portrait?'<img alt="" loading="lazy" src="'+esc(p.portrait)+'">':esc(initials.toUpperCase());
+}
+function person(p,chart=false){
+ const r=rank(p),symbol=['crown','shield','note','wallet'][r];
+ return '<article class="person rank'+r+'"><span aria-hidden="true">'+face(p)+(symbol?'<i>'+glyph(symbol)+'</i>':'')+'</span><div><h3><button class="profileLink" data-person="'+p.index+'" aria-haspopup="dialog">'+esc(p.name)+'</button></h3><p>'+esc(p.job||'Anggota')+(p.division&&!chart&&!normal(p.job).includes(normal(p.division))?' · '+esc(p.division):'')+'</p>'+(p.study?'<small class="study">'+esc(p.study)+'</small>':'')+'</div>'+icon('arrow')+'</article>';
+}
+function profile(p){
+ const labels=[['Jabatan',p.job||'Anggota'],['Divisi',p.division],['Program studi',p.study]];
+ modal('Profil pengurus','<article class="pass"><div class="passHeader"><img src="assets/kspm.png" alt="">KSPM GI UNIDAYAN <b>2026</b></div>'+
+ '<div class="passPortrait">'+face(p)+'</div><div class="passName">'+(rank(p)===0?glyph('crown'):'')+esc(p.name)+'</div><dl>'+
+ labels.filter(([,v])=>v).map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></article>');
+ dlg.setAttribute('aria-label','Profil '+p.name);
+ dlg.addEventListener('close',()=>dlg.removeAttribute('aria-label'),{once:true});
+ tilt(dlg.querySelector('.pass'));
+}
+function tilt(el){
+ if(!el)return;
+ const enabled=matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)');
+ el.onpointermove=e=>{
+  if(!enabled.matches||e.pointerType==='touch')return;
+  const box=el.getBoundingClientRect();
+  el.style.setProperty('--ry',((e.clientX-box.left)/box.width-.5)*12+'deg');
+  el.style.setProperty('--rx',(.5-(e.clientY-box.top)/box.height)*10+'deg');
+ };
+ el.onpointerleave=()=>{el.style.removeProperty('--rx');el.style.removeProperty('--ry')};
 }
 const peopleGrid=rows=>'<div class="people">'+rows.map(p=>person(p)).join('')+'</div>';
 function pending(){
@@ -115,9 +146,15 @@ async function showPortal(page){
  const homePage=page==='portal',tree=page==='structure';
  main.innerHTML=(homePage?intro():'<section class="title"><div class="eyebrow">Kepengurusan 2026</div><h1>'+(tree?'Struktur organisasi':'Daftar anggota')+'</h1>'+link(tree?'directory':'structure',tree?'Semua anggota':'Lihat struktur')+'</section>')+'<div id="published"><p role="status">Memuat kepengurusan…</p></div>';
  const el=$('published');
+ tilt(main.querySelector('.market'));
  try{
-  const rows=await api(rest+'rpc/studio_directory','POST',{},null);
+  const rows=await api(rest+'rpc/studio_profiles','POST',{},null);
   if(!el.isConnected)return;
+  rows.forEach((p,i)=>p.index=i);
+  el.onclick=e=>{
+   const button=e.target.closest('[data-person]');
+   if(button)profile(rows[Number(button.dataset.person)]);
+  };
   if(homePage)el.innerHTML=landing(rows);
   else if(tree)el.innerHTML=structure(rows);
   else directory(el,rows);

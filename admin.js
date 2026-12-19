@@ -7,8 +7,8 @@ async function previews(root){
  await assetsReady;
  for(const c of root.querySelectorAll('[data-preview]')){
   let d=defaults(c.dataset.preview);
-  if(d.kind==='banner')Object.assign(d,{style:2,palette:'emerald'});
-  if(d.kind==='social')Object.assign(d,{style:1,palette:'ruby'});
+
+
   if(d.kind==='cert')Object.assign(d,{name:'Nama Penerima',verify:verifyUrl('demo')});
   await draw(c,d,600);
  }
@@ -45,7 +45,24 @@ const fields={
  assets:[['title','Nama aset']]
 };
 function publishBox(item={}){
- return '<label><input id="publish" type="checkbox" '+(item.published&&item.period==='2026'?'checked':'')+'> Tampilkan di portal publik 2026</label><small>Semua pengunjung dapat melihat nama, jabatan, divisi, dan program studi. Pastikan pengurus menyetujuinya. Foto dan NPM tetap privat.</small>';
+ return '<label><input id="publish" type="checkbox" '+(item.published&&item.period==='2026'?'checked':'')+'> Tampilkan di portal publik 2026</label><small>Semua pengunjung dapat melihat nama, jabatan, divisi, dan program studi. Pastikan pengurus menyetujuinya. NPM selalu privat.</small>';
+}
+// Re-encode a bounded profile image so the private ID photo and metadata never leave the studio.
+async function profileImage(src){
+ const image=await imgOf(src),c=document.createElement('canvas');
+ c.width=360;c.height=480;
+ const context=c.getContext('2d'),scale=Math.max(c.width/image.width,c.height/image.height);
+ context.fillStyle='#fff';context.fillRect(0,0,c.width,c.height);
+ context.drawImage(image,(360-image.width*scale)/2,0,image.width*scale,image.height*scale);
+ for(const quality of [.86,.72,.55]){
+  const jpg=c.toDataURL('image/jpeg',quality);
+  if(jpg.length<=150000)return jpg;
+ }
+ throw Error('Foto profil terlalu besar. Pilih foto yang lebih sederhana.');
+}
+function portraitBox(item){
+ return '<label><input type="checkbox" id="showPortrait" '+(item.sharePortrait?'checked':'')+'> Tampilkan foto profil dengan izin anggota</label><small id="consentNote">'+
+ (item.portraitConsent?'Anggota memberi izin foto di formulir. Pastikan identitasnya benar.':'Minta izin anggota terlebih dahulu. Biarkan kosong untuk menampilkan inisial.')+'</small>';
 }
 function editRecord(type,item={}){
  if(!canEdit())return;
@@ -53,9 +70,17 @@ function editRecord(type,item={}){
  modal(labels[type],'<form id="record">'+fields[type].map(([k,v,t],i)=>field(k,v,item[k],t,type==='members'&&k==='npm'?npmAttrs+' maxlength="25"':type==='members'&&k==='study'?'required maxlength="100"':!i?'required maxlength="160"':'maxlength="200"')).join('')+
  (type==='events'?'':upload('image',cat?'Logo atau gambar':'Foto anggota'))+
  (type==='members'&&item.submittedAt?'<small>Kiriman formulir · '+esc(new Date(item.submittedAt).toLocaleString('id-ID',{timeZone:'Asia/Makassar'}))+' WITA</small>':'')+
- (type==='members'?publishBox(item):'')+
+ (type==='members'?publishBox(item)+portraitBox(item):'')+
  (cat?'<small>Aset tim hanya bisa dilihat admin dan pemilik. Jangan unggah tanda tangan atau stempel.</small>':'')+
  '<div class="row"><button class="primary">Simpan</button></div></form>');
+ if(type==='members'){
+  const update=()=>{$('showPortrait').disabled=!$('publish').checked};
+  $('publish').onchange=update;update();
+  $('image').onchange=()=>{
+   $('showPortrait').checked=false;
+   $('consentNote').textContent='Pastikan izin anggota mencakup foto baru ini.';
+  };
+ }
  $('record').onsubmit=async e=>{
   e.preventDefault();
   let data={...item,type};for(const [k] of fields[type])data[k]=$(k).value.trim();
@@ -63,6 +88,13 @@ function editRecord(type,item={}){
   if(type==='members'&&academicError(data))return tell(academicError(data));
   if(type==='members')Object.assign(data,{period:'2026',review:false,published:$('publish').checked,shareStudy:$('publish').checked});
   if($('image')?.files[0])data[key]=await imageData($('image').files[0]);
+  if(type==='members'){
+   if($('image').files[0])data.portraitConsent=false;
+   data.sharePortrait=data.published&&$('showPortrait').checked;
+   if(data.sharePortrait&&!data.photo)return tell('Pilih foto anggota terlebih dahulu.');
+   if(data.sharePortrait)data.portrait=await profileImage(data.photo);
+   else delete data.portrait;
+  }
   if(cat&&!data.src)return tell('Pilih gambar terlebih dahulu.');
   await put(data);dlg.close();route();
  };
@@ -75,7 +107,7 @@ function library(type){
  main.innerHTML=head(peoplePage?'Pengurus 2026':labels[type],(canEdit()?tools+button('add',icon('plus')+'Tambah','primary'):'') )+
  (peoplePage?intakePanel(all)+'<p>Isi jabatan “Ketua Umum” untuk menampilkan pimpinan di beranda. Gunakan nama divisi yang sama untuk satu tim. '+link('structure','Lihat struktur')+'</p>':'')+
  (events?'<p>Masukkan data satu kali untuk membuat beberapa desain dengan informasi yang sama.</p>':'')+
- (base||all.length?'<div class="list">'+base+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?'● Tampil di portal':'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,item.study,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
+ (base||all.length?'<div class="list">'+base+all.map(item=>'<article class="item">'+(peoplePage?'<small>'+(item.review?'● Kiriman baru · Privat':item.published&&item.period==='2026'?(item.sharePortrait?'● Profil dan foto publik':'● Profil publik · Foto privat'):'Privat')+'</small>':'')+(item.src||item.photo?'<img src="'+esc(item.src||item.photo)+'" alt="">':'')+'<h3>'+esc(item.name||item.title)+'</h3><small>'+esc([item.job,item.division,item.study,dateText(item.date),item.place].filter(Boolean).join(' · '))+'</small><div class="row">'+
  (events?button('use'+item.id,'Buat desain'):(peoplePage?button('use'+item.id,'ID Card'):'<a class="btn" download="'+esc(safeName(item.title))+'.webp" href="'+esc(item.src)+'">Unduh</a>'))+
  (canEdit()?button('edit'+item.id,item.review?'Periksa':'Edit')+removeBtn(item.id):'')+'</div></article>').join('')+'</div>':empty(type,'Belum ada data',canEdit()?'Tambahkan data untuk dipakai kembali di studio.':'Data tersedia sesuai izin akun.'));
  on('formManage',manageIntake);on('reloadMembers',route);
@@ -127,8 +159,8 @@ function editor(kind,ref){
  let source=cache.get(ref),d=defaults(kind);
  if(source?.type==='events')for(const [k] of fields.events)d[k]=source[k]||'';
  else if(source?.kind===kind)d={...source,brand:[...source.brand]};
- if(/^style-[012]$/.test(ref)){d.style=Number(ref.slice(-1));d.palette=styles[d.style]}
- if(![0,1,2].includes(d.style))d.style=0;
+ if(/^style-[0-5]$/.test(ref)){d.style=Number(ref.slice(-1));d.palette=styles[d.style]}
+ if(!Number.isInteger(d.style)||!styles[d.style])d.style=0;
  delete d.verify;delete d.number;
  const cert=kind==='cert',banner=kind==='banner';
  if(cert&&(!d.prefix||d.prefix==='KSPM-'))d.prefix=certificatePrefix;
@@ -140,7 +172,7 @@ function editor(kind,ref){
  (cert?'<details><summary>Nomor & penandatangan</summary><div class="pair">'+f('prefix','Awalan nomor')+f('start','Nomor awal','number','min="1"')+'</div><small id="serialPreview" aria-live="polite"></small>'+f('left','Jabatan kiri')+f('sign1','Nama kiri')+f('right','Jabatan kanan')+f('sign2','Nama kanan')+'</details>':
  f('speaker','Pemateri atau keterangan')+f('qr','Tautan QR pendaftaran','url')+pick('format','Ukuran',banner?[['2:1','2 × 1 m'],['3:1','3 × 1 m'],['8:3','4 × 1,5 m'],['custom','Ukuran sendiri']]:[['4:5','Feed 4:5'],['9:16','Story 9:16'],['1:1','Persegi'],['16:9','Layar 16:9']],d.format)+
  (banner?'<div class="pair" id="custom">'+field('width','Lebar (cm)',d.width||200,'number','min="10" max="500"')+field('height','Tinggi (cm)',d.height||100,'number','min="10" max="500"')+'</div>':'')+upload('photoFile','Foto pemateri')+button('clearPhoto','Hapus foto','link'))+
- pick('palette','Tema warna',[['ruby','Merah KSPM'],['blue','Biru nila'],['emerald','Hijau zamrud'],['night','Ungu']],d.palette)+
+ pick('palette','Tema warna',[['sunset','Jingga KSPM'],['ember','Merah bara'],['honey','Emas madu'],['ruby','Merah KSPM'],['blue','Biru nila'],['emerald','Hijau zamrud'],['night','Ungu']],d.palette)+
  '<details class="logoPicker" id="designLogos"></details><details><summary>Latar</summary>'+
  upload('bgFile','Gambar latar sendiri')+button('resetBg','Kembali ke latar bawaan','link')+'</details>'+
  '<details><summary>Atur posisi '+(cert?'nama':'judul')+'</summary>'+f('dx','Horizontal','range','min="-350" max="350"')+f('dy','Vertikal','range','min="-400" max="400"')+f('scale','Ukuran teks','range','min="50" max="140"')+button('resetPos','Atur ulang','link')+'</details>'+

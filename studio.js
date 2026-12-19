@@ -134,7 +134,7 @@ function loadAdmin(){
   for(const src of ['vendor/qr.js','card.js','files.js','design.js','layout.js','admin.js']){
    await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src=src+'?v=26g';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
+    tag.src=src+'?v=26h';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
     document.head.append(tag);
    });
   }

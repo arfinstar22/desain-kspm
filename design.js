@@ -12,7 +12,7 @@ const assetsReady=Promise.all(brands.map(async k=>{
 const frameReady=imgOf('assets/kartu.webp');
 const titles={id:'ID Card',cert:'Sertifikat',banner:'Spanduk',social:'Media Sosial'};
 function defaults(kind){
-  return {kind,title:kind==='social'?'Mengapa Harga Saham Bergerak?':'Sekolah Pasar Modal',theme:kind==='social'?'Mengenal permintaan dan penawaran':'Mengenal Investasi Lebih Dekat',place:kind==='social'?'':'Baruga UNIDAYAN',date:'',speaker:'',name:'Nama Penerima',job:'Peserta',left:'Ketua Umum',right:'Ketua Panitia',sign1:'',sign2:'',prefix:certificatePrefix,start:1,brand:kind==='social'?brands.slice(0,2):brands.slice(),style:0,palette:'blue',format:kind==='social'?'4:5':'2:1',dx:0,dy:0,scale:100,qr:'',photo:'',label:'KSPM GI UNIDAYAN'};
+  return {kind,title:kind==='social'?'Mengapa Harga Saham Bergerak?':'Sekolah Pasar Modal',theme:kind==='social'?'Mengenal permintaan dan penawaran':'Mengenal Investasi Lebih Dekat',place:kind==='social'?'':'Baruga UNIDAYAN',date:'',speaker:'',name:'Nama Penerima',job:'Peserta',left:'Ketua Umum',right:'Ketua Panitia',sign1:'',sign2:'',prefix:certificatePrefix,start:1,brand:kind==='social'?brands.slice(0,2):brands.slice(),style:kind==='social'?4:3,palette:kind==='social'?'ember':'sunset',format:kind==='social'?'4:5':'2:1',dx:0,dy:0,scale:100,qr:'',photo:'',label:'KSPM GI UNIDAYAN'};
 }
 function dims(d){
  if(d.kind==='cert')return [297,210];

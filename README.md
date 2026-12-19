@@ -10,7 +10,9 @@ Pengunjung dan anggota dapat membuka [Struktur](https://arfinstar22.github.io/de
 
 Untuk menerbitkan profil, masuk sebagai admin atau pemilik. Pilih **Pengurus → Tambah** atau **Impor Excel**. Centang **Tampilkan di portal publik 2026** hanya untuk data yang boleh dibagikan. Saat impor, pilihan berlaku untuk seluruh berkas. Untuk menarik profil, buka **Edit**, hapus centang dan simpan. Profil baru bersifat privat secara bawaan.
 
-Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan, divisi, dan program studi yang disetujui lewat `studio_directory()`. Foto, NPM, dan isi dokumen studio tetap privat.
+Gunakan jabatan **Ketua Umum** agar nama muncul di bagian teratas struktur. Gunakan divisi **Pengurus inti** atau **BPH** untuk pengurus harian. Samakan penulisan nama divisi agar orang yang satu tim tampil bersama. Portal membaca nama, jabatan, divisi, dan program studi yang disetujui lewat `studio_profiles()`. NPM dan berkas foto asli tetap privat.
+
+Untuk menerbitkan foto, buka **Pengurus → Edit**. Pastikan izin foto sudah diberikan. Centang **Tampilkan foto profil dengan izin anggota**, lalu simpan. Pengunjung melihat salinan JPEG 360 × 480 piksel. Cabut centangnya untuk kembali ke inisial. Foto lama tidak otomatis dipublikasikan. Izin di formulir baru bersifat opsional dan masih memerlukan pemeriksaan admin.
 
 ## Pengumpulan data ID Card
 
@@ -20,13 +22,13 @@ Nama lengkap, jabatan, divisi, NPM, program studi, persetujuan dan pasfoto wajib
 
 ## Galeri
 
-Pilih salah satu dari tiga tata letak per kategori di [Template](https://arfinstar22.github.io/desain-kspm/#templates). Di editor, tekan gambar template untuk mengganti tata letak tanpa menghapus data isian. Pilihan baru mengembalikan warna dan posisi judul ke pengaturan awal.
+Pilih salah satu dari enam tata letak per kategori di [Template](https://arfinstar22.github.io/desain-kspm/#templates). Di editor, tekan gambar template untuk mengganti tata letak tanpa menghapus data isian. Pilihan baru mengembalikan warna dan posisi judul ke pengaturan awal.
 
-| Kategori | Biru | Merah | Hijau |
-|---|---|---|---|
-| Sertifikat | Nila Klasik | Merah Editorial | Tenun Zamrud |
-| Spanduk | Gelombang Nila | Orbit Merah | Forum Zamrud |
-| Media sosial | Jurnal Nila | Ruang Merah | Lembar Zamrud |
+| Kategori | Biru | Merah | Hijau | Jingga | Bara | Madu |
+|---|---|---|---|---|---|---|
+| Sertifikat | Nila Klasik | Merah Editorial | Tenun Zamrud | Pijar | Lipat Jingga | Prada |
+| Spanduk | Gelombang Nila | Orbit Merah | Forum Zamrud | Lintas | Bursa Malam | Sumbu |
+| Media sosial | Jurnal Nila | Ruang Merah | Lembar Zamrud | Spektrum | Sinyal | Kolom |
 
 ## Cara pakai
 
