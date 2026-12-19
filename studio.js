@@ -347,8 +347,10 @@ function settings(){
   msg.textContent=magic?'Mengirim tautan…':'Memuat data tim…';
   try{
    if(magic){
-    await api('/auth/v1/otp','POST',{email:mail.value.trim(),create_user:true},null);
-    msg.textContent='Periksa kotak masuk dan spam. Klik tautan dari Supabase untuk masuk, lalu buat kata sandi studio. Jangan bagikan tautan itu.';
+    // The browser may only send the origin as Referer. Keep the GitHub Pages project path.
+    const redirectTo='https://arfinstar22.github.io/desain-kspm/';
+    await api('/auth/v1/otp?redirect_to='+encodeURIComponent(redirectTo),'POST',{email:mail.value.trim(),create_user:true},null);
+    msg.textContent='Buka email terbaru dari Supabase dan klik tautan masuk. Setelah kembali ke studio, buat kata sandi. Jangan bagikan tautan itu.';
    }else{await signin(mail.value.trim(),pw.value);go('home')}
   }catch(err){msg.textContent=err.message}
   finally{submit.disabled=send.disabled=false}
