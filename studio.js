@@ -71,7 +71,7 @@ async function verify(code){
    finally{btn.disabled=false}
  });
  input.onkeydown=e=>{if(e.key==='Enter')btn.click()};
- if(code==='demo')el.innerHTML=certificateDetails({number:'CONTOH-001',recipient:'Nadira Putri Utami',participation:'Peserta',event:'Sekolah Pasar Modal',held_on:'2026-11-19'},true);
+ if(code==='demo')el.innerHTML=certificateDetails({number:'KSPM GI UND/20261119/0001',recipient:'Nadira Putri Utami',participation:'Peserta',event:'Sekolah Pasar Modal',held_on:'2026-11-19'},true);
  else if(code)btn.click();
  if(session&&canEdit()){
    const screen=view;
@@ -134,7 +134,7 @@ function loadAdmin(){
   for(const src of ['vendor/qr.js','card.js','files.js','design.js','layout.js','admin.js']){
    await new Promise((resolve,reject)=>{
     const tag=document.createElement('script');
-    tag.src=src+'?v=26f';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
+    tag.src=src+'?v=26g';tag.onload=resolve;tag.onerror=()=>reject(Error('Studio gagal dimuat. Muat ulang halaman.'));
     document.head.append(tag);
    });
   }

@@ -106,7 +106,7 @@ async function showOptions(){
   if(!c.isConnected)return;
   const kind=c.dataset.kind,i=+c.dataset.stylePreview;
   const d={...defaults(kind),style:i,palette:styles[i]};
-  if(kind==='cert')Object.assign(d,{name:'Nadira Putri Utami',date:'2026-11-19',number:'CONTOH-001',verify:verifyUrl('demo')});
+  if(kind==='cert')Object.assign(d,{name:'Nadira Putri Utami',date:'2026-11-19',verify:verifyUrl('demo')});
   if(kind==='banner')d.date='2026-11-19';
   await draw(c,d,main.querySelector('.editor')?370:850);
  }
@@ -131,12 +131,13 @@ function editor(kind,ref){
  if(![0,1,2].includes(d.style))d.style=0;
  delete d.verify;delete d.number;
  const cert=kind==='cert',banner=kind==='banner';
+ if(cert&&(!d.prefix||d.prefix==='KSPM-'))d.prefix=certificatePrefix;
  const f=(k,l,t,attrs)=>field(k,l,d[k],t,attrs);
  const form='<div class="panel" id="edit"><h3>Pilih template</h3>'+optionsFor(kind,d.style)+'<h3>Isi desain</h3>'+
  (records('events').length?chooseRecord('eventPick','Kegiatan','events'):'')+
  (cert?f('name','Nama penerima')+f('job','Peran'):'')+f('title',cert||banner?'Nama acara':'Judul')+f('theme','Tema atau subjudul')+
  '<div class="pair">'+f('date','Tanggal','date')+f('place','Lokasi')+'</div>'+
- (cert?'<details><summary>Nomor & penandatangan</summary><div class="pair">'+f('prefix','Awalan nomor')+f('start','Nomor awal','number','min="1"')+'</div>'+f('left','Jabatan kiri')+f('sign1','Nama kiri')+f('right','Jabatan kanan')+f('sign2','Nama kanan')+'</details>':
+ (cert?'<details><summary>Nomor & penandatangan</summary><div class="pair">'+f('prefix','Awalan nomor')+f('start','Nomor awal','number','min="1"')+'</div><small id="serialPreview" aria-live="polite"></small>'+f('left','Jabatan kiri')+f('sign1','Nama kiri')+f('right','Jabatan kanan')+f('sign2','Nama kanan')+'</details>':
  f('speaker','Pemateri atau keterangan')+f('qr','Tautan QR pendaftaran','url')+pick('format','Ukuran',banner?[['2:1','2 × 1 m'],['3:1','3 × 1 m'],['8:3','4 × 1,5 m'],['custom','Ukuran sendiri']]:[['4:5','Feed 4:5'],['9:16','Story 9:16'],['1:1','Persegi'],['16:9','Layar 16:9']],d.format)+
  (banner?'<div class="pair" id="custom">'+field('width','Lebar (cm)',d.width||200,'number','min="10" max="500"')+field('height','Tinggi (cm)',d.height||100,'number','min="10" max="500"')+'</div>':'')+upload('photoFile','Foto pemateri')+button('clearPhoto','Hapus foto','link'))+
  pick('palette','Tema warna',[['ruby','Merah KSPM'],['blue','Biru nila'],['emerald','Hijau zamrud'],['night','Ungu']],d.palette)+
@@ -158,6 +159,7 @@ function editor(kind,ref){
  let version=0;
  async function refresh(){
   const v=++version;
+  if(cert)$('serialPreview').textContent=serial(d)+(d.date?' · Sesuai tanggal kegiatan':' · Contoh memakai tanggal hari ini (WITA). Isi tanggal kegiatan sebelum terbit.');
   if(banner)$('custom').hidden=d.format!=='custom';
   if($('clearPhoto'))$('clearPhoto').hidden=!d.photo;
   $('info').textContent=cert?'A4 lanskap · QR contoh':banner?dims(d).map(x=>x/10).join(' × ')+' cm':d.format;

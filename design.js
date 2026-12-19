@@ -12,7 +12,7 @@ const assetsReady=Promise.all(brands.map(async k=>{
 const frameReady=imgOf('assets/kartu.webp');
 const titles={id:'ID Card',cert:'Sertifikat',banner:'Spanduk',social:'Media Sosial'};
 function defaults(kind){
-  return {kind,title:kind==='social'?'Mengapa Harga Saham Bergerak?':'Sekolah Pasar Modal',theme:kind==='social'?'Mengenal permintaan dan penawaran':'Mengenal Investasi Lebih Dekat',place:kind==='social'?'':'Baruga UNIDAYAN',date:'',speaker:'',name:'Nama Penerima',job:'Peserta',left:'Ketua Umum',right:'Ketua Panitia',sign1:'',sign2:'',prefix:'KSPM-',start:1,brand:kind==='social'?brands.slice(0,2):brands.slice(),style:0,palette:'blue',format:kind==='social'?'4:5':'2:1',dx:0,dy:0,scale:100,qr:'',photo:'',label:'KSPM GI UNIDAYAN'};
+  return {kind,title:kind==='social'?'Mengapa Harga Saham Bergerak?':'Sekolah Pasar Modal',theme:kind==='social'?'Mengenal permintaan dan penawaran':'Mengenal Investasi Lebih Dekat',place:kind==='social'?'':'Baruga UNIDAYAN',date:'',speaker:'',name:'Nama Penerima',job:'Peserta',left:'Ketua Umum',right:'Ketua Panitia',sign1:'',sign2:'',prefix:certificatePrefix,start:1,brand:kind==='social'?brands.slice(0,2):brands.slice(),style:0,palette:'blue',format:kind==='social'?'4:5':'2:1',dx:0,dy:0,scale:100,qr:'',photo:'',label:'KSPM GI UNIDAYAN'};
 }
 function dims(d){
  if(d.kind==='cert')return [297,210];
@@ -20,7 +20,15 @@ function dims(d){
  if(d.format==='custom')return [Math.max(10,Math.min(500,Number(d.width)||200))*10,Math.max(10,Math.min(500,Number(d.height)||100))*10];
  return ({'2:1':[2000,1000],'3:1':[3000,1000],'8:3':[4000,1500],'4:5':[108,135],'9:16':[108,192],'1:1':[108,108],'16:9':[192,108]})[d.format];
 }
-const serial=(d,i=0)=>d.prefix+String((Number(d.start)||1)+i).padStart(3,'0');
+const certificatePrefix='KSPM GI UND';
+function serial(d,i=0){
+ const prefix=(d.prefix||'').trim().replace(/[/ -]+$/,'');
+ const issuer=!prefix||prefix==='KSPM'?certificatePrefix:prefix;
+ // Undated previews use Baubau time. Issuing still requires an event date.
+ const date=d.date||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Makassar'}).format(new Date());
+ const sequence=String((Number(d.start)||1)+i).padStart(4,'0');
+ return issuer+'/'+date.replaceAll('-','')+'/'+sequence;
+}
 function qrArt(url,x,y,size){
   if(!url)return '';
   if(!/^https?:\/\//i.test(url)||url.length>550)throw Error('Gunakan tautan http atau https, maksimal 550 karakter.');
